@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tacho Pay Test</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14532d">
+<style>
+  body{font:17px/1.5 system-ui,sans-serif;margin:0 auto;padding:16px;max-width:32rem}
+  dt{font-weight:600;margin-top:10px} dd{margin:0;word-break:break-all}
+  #status{padding:10px;border:1px solid #888;border-radius:8px}
+</style>
+</head>
+<body>
+<h1>Share test</h1>
+<p id="status">Starting…</p>
+<dl id="result"></dl>
+<p><label>Or pick a file: <input type="file" id="pick"></label></p>
+<script>
+const status = document.getElementById("status"), result = document.getElementById("result");
+function show(info, source) {
+  result.textContent = "";
+  if (info.error) { status.textContent = info.error; return; }
+  status.textContent = "File received by " + source + ".";
+  const rows = [["Name", info.name], ["Type", info.type], ["Size", info.size.toLocaleString() + " bytes"],
+                ["First bytes", info.start], ["Time", new Date(info.when).toLocaleString()]];
+  for (const [k, v] of rows) {
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = k; dd.textContent = v; result.append(dt, dd);
+  }
+}
+document.getElementById("pick").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const head = new Uint8Array(await f.slice(0, 8).arrayBuffer());
+  show({name: f.name, type: f.type || "(none)", size: f.size, when: Date.now(),
+        start: [...head].map(b => b.toString(16).padStart(2, "0")).join(" ")}, "the file picker");
+};
+(async () => {
+  if (!("serviceWorker" in navigator)) { status.textContent = "This browser can't run the test. Use Chrome."; return; }
+  await navigator.serviceWorker.register("sw.js");
+  await navigator.serviceWorker.ready;
+  const last = await (await caches.open("shared")).match("last");
+  if (last) show(await last.json(), "sharing");
+  else status.textContent = "Ready. Add this page to your home screen, then share a .DDD file to it.";
+})().catch(err => status.textContent = "Setup failed: " + err);
+</script>
+</body>
+</html>
