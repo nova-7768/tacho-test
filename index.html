@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tacho Reader Test</title>
+<style>
+  body{font:17px/1.5 system-ui,sans-serif;margin:0 auto;padding:16px;max-width:32rem}
+  #status{padding:10px;border:1px solid #888;border-radius:8px}
+  table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid #8886;padding:6px 4px;text-align:left}
+  button,input{font:inherit;padding:6px}
+  nav{display:flex;gap:8px;margin:12px 0}
+</style>
+</head>
+<body>
+<h1>Activity check</h1>
+<p><input type="file" id="pick"></p>
+<p id="status">Choose your .DDD file. It stays on this phone.</p>
+<nav id="nav" hidden><button id="prev">◀</button><input type="date" id="date"><button id="next">▶</button></nav>
+<table id="table" hidden><thead><tr><th>From</th><th>To</th><th>Length</th><th>Activity</th></tr></thead><tbody></tbody></table>
+<p><small>Times are UK local time. "manual" means entered by hand.</small></p>
+<script src="reader.js?v=1"></script>
+<script>
+const $ = id => document.getElementById(id);
+const tz = "Europe/London";
+const dayKey = new Intl.DateTimeFormat("en-CA", {timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit"});
+const clock = new Intl.DateTimeFormat("en-GB", {timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
+const weekday = new Intl.DateTimeFormat("en-GB", {timeZone: tz, weekday: "short"});
+let card = null;
+
+function render() {
+  const day = $("date").value, body = $("table").tBodies[0];
+  body.textContent = "";
+  const rows = card.periods.filter(p => dayKey.format(p.start) <= day && dayKey.format(p.end - 1) >= day);
+  const time = t => (dayKey.format(t) === day ? "" : weekday.format(t) + " ") + clock.format(t);
+  for (const p of rows) {
+    const mins = Math.round((p.end - p.start) / 60000);
+    const cells = [time(p.start), p.open ? "?" : time(p.end),
+                   p.open ? "?" : Math.floor(mins / 60) + "h " + String(mins % 60).padStart(2, "0") + "m",
+                   p.kind + (p.manual ? " (manual)" : "")];
+    const tr = body.insertRow();
+    for (const c of cells) tr.insertCell().textContent = c;
+  }
+  if (!rows.length) body.insertRow().insertCell().textContent = "No record";
+}
+
+$("pick").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  $("nav").hidden = $("table").hidden = true;
+  try {
+    card = readCard(new Uint8Array(await file.arrayBuffer()));
+    const first = dayKey.format(card.periods[0].start);
+    const last = dayKey.format(card.periods[card.periods.length - 1].start);
+    $("status").textContent = `Read OK (${card.found.join(", ")}). Records from ${first} to ${last}.`;
+    Object.assign($("date"), {min: first, max: last, value: last});
+    $("nav").hidden = $("table").hidden = false;
+    render();
+  } catch (err) {
+    $("status").textContent = "Couldn't read this file: " + err.message;
+  }
+};
+$("date").onchange = render;
+for (const [id, step] of [["prev", -1], ["next", 1]]) $(id).onclick = () => {
+  const d = new Date($("date").value + "T12:00Z");
+  d.setUTCDate(d.getUTCDate() + step);
+  $("date").value = d.toISOString().slice(0, 10);
+  render();
+};
+</script>
+</body>
+</html>
