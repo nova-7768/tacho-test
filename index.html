@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tacho Pay</title>
+<style>
+  :root{color-scheme:light dark}
+  body{font:16px/1.45 system-ui,sans-serif;margin:0 auto;padding:16px;max-width:34rem}
+  input,select,button{font:inherit;padding:6px;max-width:100%}
+  label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+  label input,label select{width:10rem;box-sizing:border-box}
+  table{border-collapse:collapse;width:100%;font-size:14px} td,th{border-bottom:1px solid #8886;padding:6px 3px;text-align:left}
+  .tabs{display:flex;gap:8px;margin-bottom:12px} .tabs button[aria-current=true]{font-weight:700;border-width:3px}
+  fieldset{margin:12px 0;border:1px solid #8886;border-radius:8px}
+  .changed{outline:2px solid #d97706} .total{font-size:20px;font-weight:700}
+  #msg:not(:empty){padding:10px;border:1px solid #d97706;border-radius:8px}
+</style>
+</head>
+<body>
+<div class="tabs"><button id="tabPay" aria-current="true">Pay</button><button id="tabSet">Settings</button></div>
+<p id="msg"></p>
+
+<section id="pay">
+  <p><label>Card file <input type="file" id="pick"></label></p>
+  <div id="out" hidden>
+    <label>Pay month <select id="month"></select></label>
+    <table><tbody id="summary"></tbody></table>
+    <label>Payslip gross £ <input type="number" step="0.01" inputmode="decimal" id="gross"></label>
+    <p id="variance"></p>
+    <table><thead><tr><th>Shift</th><th>Time</th><th>Std h</th><th>OT h</th><th>Std £</th><th>OT £</th></tr></thead><tbody id="shifts"></tbody></table>
+    <p><small>* start or finish is close to a rounding point. † some overtime was used to make up a short shift this week.
+    A line marks a new pay week. OT £ is paid the following month.</small></p>
+  </div>
+  <fieldset><legend>Holiday, sick and bank holiday</legend>
+    <label>Date <input type="date" id="lDate"></label>
+    <label>Type <select id="lType"><option>Holiday</option><option>Sick</option><option>Bank holiday</option></select></label>
+    <label>Pay for the day £ <input type="number" step="0.01" inputmode="decimal" id="lAmount"></label>
+    <button id="lAdd">Add day</button>
+    <table><tbody id="leave"></tbody></table>
+  </fieldset>
+</section>
+
+<section id="set" hidden>
+  <p id="version"></p>
+  <p>Changes are saved on this phone only. Changed boxes are outlined.</p>
+  <div id="rates"></div>
+  <p><label>New rates from <input type="date" id="newFrom"></label><button id="addRates">Add pay rise</button></p>
+  <fieldset><legend>Rules</legend><div id="rules"></div></fieldset>
+  <p><button id="reset">Reset to shared settings</button></p>
+  <fieldset><legend>For the person who shares this app</legend>
+    <p>Saves what you see here as a new <code>defaults.json</code>. Upload it to GitHub to make it everyone's default. Anyone can read that file.</p>
+    <button id="export">Download defaults.json</button>
+  </fieldset>
+</section>
+
+<script src="reader.js"></script>
+<script src="pay.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem("tachopay." + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("tachopay." + k, JSON.stringify(v)); } catch { $("msg").textContent = "This browser isn't saving changes."; } }
+};
+let shared, mine = store.get("mine", {settings: {}, rates: {}}), leave = store.get("leave", []), card = null;
+const cfg = () => Pay.merge(shared, mine);
+const gbp = x => "£" + x.toFixed(2);
+const clock = new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
+
+function row(body, cells) { const tr = body.insertRow(); for (const c of cells) tr.insertCell().textContent = c; return tr; }
+
+function renderPay() {
+  $("leave").textContent = "";
+  leave.forEach((l, i) => {
+    const b = el("button", "Remove");
+    b.onclick = () => { leave.splice(i, 1); store.set("leave", leave); renderPay(); };
+    row($("leave"), [l.date, l.type, gbp(Number(l.amount))]).insertCell().append(b);
+  });
+  if (!card) return;
+  try {
+    const shifts = Pay.calculate(card.periods, cfg(), leave), m = $("month").value, r = Pay.month(shifts, leave, m);
+    $("summary").textContent = "";
+    row($("summary"), ["Standard pay", gbp(r.standard)]);
+    row($("summary"), ["Overtime from " + Pay.previousMonth(m), gbp(r.brought)]);
+    row($("summary"), ["Leave", gbp(r.leave)]);
+    row($("summary"), ["Expected gross", gbp(r.expected)]).className = "total";
+    row($("summary"), ["Overtime carried to next month", gbp(r.carried)]);
+    const g = $("gross").value;
+    $("variance").textContent = g === "" ? "" : "Payslip minus expected: " + gbp(Number(g) - r.expected);
+    $("shifts").textContent = "";
+    let week = null;
+    for (const x of r.shifts) {
+      const tr = row($("shifts"), [x.date.slice(8) + "/" + x.date.slice(5, 7) + (x.borderline ? " *" : ""),
+        clock.format(x.start) + "–" + clock.format(x.end), x.standardHours.toFixed(2),
+        x.overtimeHours.toFixed(2) + (x.absorbedHours ? " †" : ""), x.standardPay.toFixed(2), x.overtimePay.toFixed(2)]);
+      if (week !== null && x.week !== week) tr.style.borderTop = "3px solid";
+      week = x.week;
+    }
+    const notes = [];
+    const first = Pay.localDate(card.periods[0].start), last = Pay.localDate(card.periods.at(-1).start);
+    if (first > Pay.previousMonth(m) + "-01") notes.push("The card data starts " + first + ", so last month's overtime may be incomplete.");
+    if (last.slice(0, 7) === m) notes.push("This month may not be finished, and the last week's overtime can still change.");
+    $("msg").textContent = notes.join(" ");
+  } catch (e) { $("msg").textContent = e.message; }
+}
+
+$("pick").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    card = readCard(new Uint8Array(await file.arrayBuffer()));
+    const months = [...new Set(card.periods.map(p => Pay.localDate(p.start).slice(0, 7)))].sort().reverse();
+    $("month").replaceChildren(...months.map(m => new Option(m, m)));
+    $("out").hidden = false;
+    $("msg").textContent = "";
+    renderPay();
+  } catch (err) { card = null; $("out").hidden = true; $("msg").textContent = "Couldn't read this file: " + err.message; }
+};
+$("month").onchange = () => { $("gross").value = ""; renderPay(); };
+$("gross").oninput = renderPay;
+$("lAdd").onclick = () => {
+  const date = $("lDate").value, amount = Number($("lAmount").value);
+  if (!date || $("lAmount").value === "" || !(amount >= 0)) { $("msg").textContent = "Enter a date and an amount."; return; }
+  leave = leave.filter(l => l.date !== date).concat({date, type: $("lType").value, amount})
+    .sort((a, b) => a.date.localeCompare(b.date));
+  store.set("leave", leave); $("msg").textContent = ""; renderPay();
+};
+
+const RATE_NAMES = {weekday_day: "Weekday day", weekday_night: "Weekday night", sat_day: "Saturday day",
+  sat_night: "Saturday night", sun_day: "Sunday day", sun_night: "Sunday night"};
+const RULES = {standard_hours: "Standard hours per shift", guarantee: "Short shifts paid as standard",
+  break_minutes: "Unpaid break (minutes)", break_mode: "Break taken from", daily_rest_hours: "Rest that ends a shift (h)",
+  weekly_rest_hours: "Rest that ends a week (h)", night_start: "Night rate starts (hour)", night_end: "Night rate ends (hour)",
+  ot_multiplier: "Overtime × night rate", snap_mode: "Round times", topup_band: "Short-shift top-up rate"};
+const CHOICES = {break_mode: {day_first: "Day-rate time first", earliest: "Start of shift", actual_rest: "Recorded rest"},
+  snap_mode: {nearest: "To nearest 15", floor: "Down", ceil: "Up"},
+  topup_band: {shift: "Same as most of shift", day: "Day rate", night: "Night rate"},
+  guarantee: {true: "Yes", false: "No"}};
+
+function field(label, value, changed, choices, save) {
+  const wrap = el("label", label), input = el(choices ? "select" : "input");
+  if (choices) for (const [v, text] of Object.entries(choices)) input.add(new Option(text, v));
+  else { input.type = "number"; input.step = "0.01"; input.min = "0"; input.inputMode = "decimal"; }
+  input.value = value ?? "";
+  if (changed) input.className = "changed";
+  input.onchange = () => { save(input.value); store.set("mine", mine); renderSettings(); renderPay(); };
+  wrap.append(input);
+  return wrap;
+}
+
+function renderSettings() {
+  const c = cfg();
+  $("version").textContent = "Shared settings: " + shared.version;
+  $("rates").replaceChildren(...Object.keys(c.rates).sort().map(from => {
+    const box = el("fieldset");
+    box.append(el("legend", from === "2000-01-01" ? "Pay rates (£ per hour)" : "Pay rates from " + from));
+    for (const [k, name] of Object.entries(RATE_NAMES))
+      box.append(field(name, c.rates[from][k], mine.rates[from]?.[k] !== undefined, null, v => {
+        const set = mine.rates[from] ??= {};
+        if (v === "" || Number(v) === shared.rates[from]?.[k]) delete set[k]; else set[k] = Number(v);
+        if (!Object.keys(set).length && shared.rates[from]) delete mine.rates[from];
+      }));
+    if (!shared.rates[from]) {
+      const b = el("button", "Remove these rates");
+      b.onclick = () => { delete mine.rates[from]; store.set("mine", mine); renderSettings(); renderPay(); };
+      box.append(b);
+    }
+    return box;
+  }));
+  $("rules").replaceChildren(...Object.entries(RULES).map(([k, name]) =>
+    field(name, String(c.settings[k]), mine.settings[k] !== undefined, CHOICES[k], v => {
+      const value = k === "guarantee" ? v === "true" : CHOICES[k] ? v : Number(v);
+      if (v === "" || value === shared.settings[k]) delete mine.settings[k]; else mine.settings[k] = value;
+    })));
+}
+
+$("addRates").onclick = () => {
+  const from = $("newFrom").value;
+  if (!from) return;
+  const c = cfg(), latest = Object.keys(c.rates).filter(d => d <= from).sort().pop();
+  if (!c.rates[from]) mine.rates[from] = {...c.rates[latest]};
+  store.set("mine", mine); renderSettings(); renderPay();
+};
+$("reset").onclick = () => {
+  if (!confirm("Discard your own rates and rules on this phone?")) return;
+  mine = {settings: {}, rates: {}}; store.set("mine", mine); renderSettings(); renderPay();
+};
+$("export").onclick = () => {
+  const data = {version: "Updated " + Pay.localDate(Date.now()), ...cfg()};
+  const a = el("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: "application/json"}));
+  a.download = "defaults.json";
+  document.body.append(a); a.click(); a.remove();
+};
+for (const [tab, section] of [["tabPay", "pay"], ["tabSet", "set"]]) $(tab).onclick = () => {
+  $("pay").hidden = section !== "pay"; $("set").hidden = section !== "set";
+  $("tabPay").setAttribute("aria-current", section === "pay"); $("tabSet").setAttribute("aria-current", section === "set");
+};
+
+fetch("defaults.json", {cache: "no-store"}).then(r => { if (!r.ok) throw new Error(); return r.json(); })
+  .then(d => { shared = d; mine.settings ??= {}; mine.rates ??= {}; renderSettings(); renderPay(); })
+  .catch(() => { $("msg").textContent = "Couldn't load defaults.json. Check it was uploaded."; $("pick").disabled = true; });
+</script>
+</body>
+</html>
