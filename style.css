@@ -1,0 +1,79 @@
+/* Layout. Colours, sizes and effects come from theme.css. */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { color-scheme: dark; background: var(--bg-bottom); }
+body {
+  margin: 0 auto; max-width: var(--width); min-height: 100vh; text-align: center;
+  padding: 16px 16px calc(var(--file-button-height) + 110px);
+  font: var(--font-size)/1.45 var(--font); color: var(--text);
+}
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background:
+    radial-gradient(circle at 10% 10%, var(--glow-1), transparent 55%),
+    radial-gradient(circle at 90% 75%, var(--glow-2), transparent 55%),
+    linear-gradient(var(--bg-top), var(--bg-bottom));
+}
+h1 { font-size: 1.5em; margin: 4px 0 var(--gap); }
+.card, fieldset, dialog, .dock {
+  border: 1px solid var(--glass-edge); border-radius: var(--radius); box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur));
+}
+.card, fieldset { background: var(--glass); padding: var(--gap); margin: 0 0 var(--gap); min-width: 0; }
+legend { font-weight: 700; padding: 0 8px; }
+input, select, button {
+  font: inherit; color: var(--text); background: var(--glass); border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-small); padding: 8px 10px; max-width: 100%; text-align: center;
+}
+select option { background: var(--bg-top); color: var(--text); }
+button { cursor: pointer; }
+:focus-visible, .file:focus-within { outline: 3px solid var(--cyan); outline-offset: 2px; }
+label { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin: 8px 0; }
+label input, label select { width: 11rem; }
+table { border-collapse: collapse; width: 100%; }
+td, th { padding: 6px 3px; border-bottom: 1px solid var(--glass-edge); }
+.total { font-size: 1.25em; font-weight: 700; color: var(--cyan); }
+.soft, small { color: var(--text-soft); }
+.changed { outline: 2px solid var(--cyan); }
+.tabs { display: flex; justify-content: center; gap: 8px; margin-bottom: var(--gap); }
+.tabs button { flex: 1; }
+.tabs button[aria-current=true] { background: var(--purple); color: var(--on-accent); font-weight: 700; }
+#msg:not(:empty) { padding: var(--gap); border: 1px solid var(--cyan); border-radius: var(--radius); background: var(--glass); }
+
+/* Bottom bar, within thumb reach */
+.dock {
+  position: fixed; z-index: 5; left: 50%; transform: translateX(-50%); bottom: 10px;
+  width: min(calc(100% - 20px), var(--width)); padding: 10px; background: var(--glass-strong);
+}
+.dock .tabs { margin: 8px 0 0; }
+.file {
+  margin: 0; height: var(--file-button-height); border-radius: var(--radius-small); cursor: pointer;
+  background: linear-gradient(90deg, var(--purple), var(--cyan)); color: var(--on-accent);
+  font-weight: 700; font-size: 1.1em; box-shadow: var(--shadow); position: relative;
+}
+.file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+
+/* Weeks and days */
+.met { background: var(--met-bg); color: var(--met-text); }
+.under { background: var(--under-bg); color: var(--under-text); }
+.week { display: block; width: 100%; margin: 0 0 10px; font-weight: 700; box-shadow: var(--shadow); }
+.week small { display: block; color: inherit; font-weight: 400; }
+.day { border-top: 1px solid var(--glass-edge); padding: 10px 0; }
+.day select { margin-top: 6px; }
+.cal { table-layout: fixed; border-collapse: separate; border-spacing: 3px; font-size: 0.85em; }
+.cal th { border: 0; padding: 0; }
+.cal td { position: relative; height: 52px; padding: 3px 0; border: 1px solid var(--glass-edge); border-radius: var(--radius-small); overflow: hidden; }
+.cal td:empty { border-color: transparent; }
+.cal td.marked { background: var(--marked-bg); }
+.cal td small { display: block; color: inherit; font-size: 0.8em; line-height: 1.2; }
+.cal select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.key { padding: 1px 8px; border-radius: var(--radius-small); }
+
+dialog { background: var(--glass-strong); color: var(--text); width: min(92vw, var(--width)); padding: var(--gap); text-align: center; }
+dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+footer { margin-top: var(--gap); font-size: 0.85em; }
+button.danger { background: #be123c; color: #fff; }
+button:disabled { opacity: 0.45; cursor: default; }
+#reminder:not(:empty) { padding: var(--gap); border-radius: var(--radius); background: var(--under-bg); color: var(--under-text); }
+h2 { font-size: 1.15em; margin: 0 0 8px; }
+#log button { padding: 2px 9px; }
