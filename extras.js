@@ -1,15 +1,28 @@
 // Backup and restore, payslip log, download reminder and startup.
 // Shares the page's variables: shared, mine, leave, otDays, saved, payslips.
-const APP_VERSION = "10";
+const APP_VERSION = "11";
 const REMINDER_DAYS = 28;
 const ukDate = d => d.split("-").reverse().join("/");
 
-function download(name, text, type) {
+// Saves a file to the phone's Downloads. Some browsers (Firefox on Android) show a blank page for files made
+// inside the page, so the offline worker serves it from a real address marked as a download.
+async function download(name, data, type) {
+  if (navigator.serviceWorker?.controller) {
+    try {
+      const url = new URL("download/" + name, location.href).href;
+      await caches.delete("tacho-pay-download");   // keep only the latest file
+      const cache = await caches.open("tacho-pay-download");
+      await cache.put(url, new Response(data, {headers: {"Content-Type": type,
+        "Content-Disposition": 'attachment; filename="' + name + '"'}}));
+      location.assign(url);
+      return;
+    } catch { /* fall back to the in-page method */ }
+  }
   const a = el("a");
-  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.href = URL.createObjectURL(new Blob([data], {type}));
   a.download = name;
   document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 
 /* ---------- Backup and restore ---------- */

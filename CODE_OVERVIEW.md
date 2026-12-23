@@ -1,4 +1,4 @@
-# Code overview (version 10)
+# Code overview (version 11)
 
 A static web app: no server, no build step, no third-party libraries.
 
@@ -57,3 +57,4 @@ Shifts and pay are never stored. They are recalculated from activity each time, 
 | 8 | Press and hold (or hover) a calendar day to see its pay; tap opens a mark menu |
 | 9 | Full weeks of leave stand alone; projection uses your average shift length |
 | 10 | Query report is a colour-coded PDF with weekly breakdowns |
+| 11 | Files are saved through the offline worker, to avoid Firefox's blank page |
