@@ -15,6 +15,12 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || url.origin !== location.origin) return;
+  // Files the page has made for saving. They only ever exist on this phone.
+  if (url.pathname.includes("/download/")) {
+    event.respondWith(caches.open("tacho-pay-download").then(c => c.match(url.origin + url.pathname))
+      .then(r => r || new Response("That file has gone. Go back and tap the button again.", {status: 404})));
+    return;
+  }
   event.respondWith((async () => {
     const cache = await caches.open(CACHE), key = url.origin + url.pathname;
     try {

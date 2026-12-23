@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tachograph Pay Estimator</title>
 <meta name="theme-color" content="#1b1036">
-<link rel="stylesheet" href="theme.css?v=12">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="theme.css?v=13">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <h1>Tachograph Pay Estimator</h1>
@@ -86,10 +86,10 @@
   <div class="tabs"><button id="tabPay" aria-current="true">Pay</button><button id="tabSet">Settings</button></div>
 </nav>
 
-<script src="reader.js?v=12"></script>
-<script src="pay.js?v=12"></script>
-<script src="history.js?v=12"></script>
-<script src="project.js?v=12"></script>
+<script src="reader.js?v=13"></script>
+<script src="pay.js?v=13"></script>
+<script src="history.js?v=13"></script>
+<script src="project.js?v=13"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
@@ -335,6 +335,7 @@ $("clearNo").onclick = () => $("clearDlg").close();
 $("clearDlg").onclose = () => clearInterval(countdown);
 $("clearYes").onclick = () => {
   saved = null; leave = []; otDays = []; plans = {};
+  window.caches?.delete("tacho-pay-download");
   for (const [key, value] of [["history", null], ["leave", []], ["otDays", []], ["plans", {}]]) store.set(key, value);
   $("clearDlg").close();
   $("leave").textContent = ""; $("gross").value = ""; $("month").replaceChildren();
@@ -415,10 +416,7 @@ $("reset").onclick = () => {
 };
 $("export").onclick = () => {
   const data = {version: "Updated " + Pay.localDate(Date.now()), ...cfg()};
-  const a = el("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: "application/json"}));
-  a.download = "defaults.json";
-  document.body.append(a); a.click(); a.remove();
+  download("defaults.json", JSON.stringify(data, null, 2), "application/json");
 };
 for (const [tab, section] of [["tabPay", "pay"], ["tabSet", "set"]]) $(tab).onclick = () => {
   $("pay").hidden = section !== "pay"; $("set").hidden = section !== "set";
@@ -426,8 +424,8 @@ for (const [tab, section] of [["tabPay", "pay"], ["tabSet", "set"]]) $(tab).oncl
 };
 
 </script>
-<script src="calendar.js?v=12"></script>
-<script src="report.js?v=12"></script>
-<script src="extras.js?v=12"></script>
+<script src="calendar.js?v=13"></script>
+<script src="report.js?v=13"></script>
+<script src="extras.js?v=13"></script>
 </body>
 </html>

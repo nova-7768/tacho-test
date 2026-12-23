@@ -17,7 +17,7 @@ Add new downloads any time. Days already stored are not duplicated.
 ## Pay tab
 - **Pay month:** basic pay for that month, plus overtime from the month before, plus leave. All before tax.
 - **Payslip gross:** type your payslip figure to see the difference. It is saved in the **payslip log**.
-- **Query report:** downloads a PDF for payroll, broken down by week, with the rates and rules used. Hours over the
+- **Query report:** saves a PDF to your phone's Downloads (open it from there) for payroll, broken down by week, with the rates and rules used. Hours over the
   target are green, under are red, and exactly on it are black.
 - **List / Calendar:** green days are a full shift or more, yellow are under. A night shift shows on the day it started.
 - **Week buttons:** green if the week met its hours, yellow if under. Tap for hours and earnings.
