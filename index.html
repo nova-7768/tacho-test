@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tachograph Pay Estimator</title>
 <meta name="theme-color" content="#1b1036">
-<link rel="stylesheet" href="theme.css?v=11">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="theme.css?v=12">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <h1>Tachograph Pay Estimator</h1>
@@ -23,7 +23,7 @@
     <table><tbody id="summary"></tbody></table>
     <label>Payslip gross £ <input type="number" step="0.01" inputmode="decimal" id="gross"></label>
     <p id="variance"></p>
-    <button id="report">Download query report</button>
+    <button id="report">Download query report (PDF)</button>
     </div>
     <div class="tabs"><button id="vList" aria-current="true">List</button><button id="vCal">Calendar</button></div>
     <div id="listView" class="card">
@@ -86,10 +86,10 @@
   <div class="tabs"><button id="tabPay" aria-current="true">Pay</button><button id="tabSet">Settings</button></div>
 </nav>
 
-<script src="reader.js?v=11"></script>
-<script src="pay.js?v=11"></script>
-<script src="history.js?v=11"></script>
-<script src="project.js?v=11"></script>
+<script src="reader.js?v=12"></script>
+<script src="pay.js?v=12"></script>
+<script src="history.js?v=12"></script>
+<script src="project.js?v=12"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
@@ -426,7 +426,8 @@ for (const [tab, section] of [["tabPay", "pay"], ["tabSet", "set"]]) $(tab).oncl
 };
 
 </script>
-<script src="calendar.js?v=11"></script>
-<script src="extras.js?v=11"></script>
+<script src="calendar.js?v=12"></script>
+<script src="report.js?v=12"></script>
+<script src="extras.js?v=12"></script>
 </body>
 </html>
