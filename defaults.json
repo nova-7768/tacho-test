@@ -1,0 +1,48 @@
+{
+  "version": "Rate sheet: 23 Aug 2026, plus 4% from 1 Nov 2026",
+  "settings": {
+    "standard_hours": 9,
+    "guarantee": true,
+    "break_minutes": 45,
+    "break_mode": "day_first",
+    "daily_rest_hours": 9,
+    "weekly_rest_hours": 24,
+    "night_start": 18,
+    "night_end": 6,
+    "snap_mode": "nearest",
+    "topup_band": "shift",
+    "ot_mode": "weekly",
+    "weekly_hours": 45,
+    "week_mode": "rest",
+    "holiday_pay": 0,
+    "sick_pay": 0,
+    "bank_pay": 0,
+    "reduce_holiday": true,
+    "reduce_bank": true,
+    "reduce_sick": false,
+    "end_snap_mode": "ceil",
+    "projection": true
+  },
+  "rates": {
+    "2026-08-23": {
+      "weekday_day": 18.05,
+      "weekday_night": 21.66,
+      "weekend_day": 19.86,
+      "weekend_night": 23.47,
+      "ot_weekday_day": 27.08,
+      "ot_weekday_night": 30.69,
+      "ot_weekend_day": 28.88,
+      "ot_weekend_night": 32.49
+    },
+    "2026-11-01": {
+      "weekday_day": 18.77,
+      "weekday_night": 22.52,
+      "weekend_day": 20.65,
+      "weekend_night": 24.4,
+      "ot_weekday_day": 28.16,
+      "ot_weekday_night": 31.91,
+      "ot_weekend_day": 30.03,
+      "ot_weekend_night": 33.79
+    }
+  }
+}

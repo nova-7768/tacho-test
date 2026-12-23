@@ -1,2 +1,59 @@
-# tacho-test
-Testing for a tacho reader app
+# Tachograph Pay Estimator
+
+Estimates your monthly gross pay from your driver card download, so you can check your payslip.
+It is an **unofficial personal tool**, not made or endorsed by any employer. Treat results as estimates.
+
+Your card file and everything you enter stay on your phone. Nothing is uploaded.
+
+## Getting started
+1. Open the app's web address in your browser.
+2. In your card reader app, download your card and save the `.DDD` file.
+3. Tap **Open card file** and choose it.
+4. Check two or three days you remember well.
+5. In **Settings**, check the pay rates and rules, and enter your daily holiday and sick pay.
+
+Add new downloads any time. Days already stored are not duplicated.
+
+## Pay tab
+- **Pay month:** basic pay for that month, plus overtime from the month before, plus leave. All before tax.
+- **Payslip gross:** type your payslip figure to see the difference. It is saved in the **payslip log**.
+- **Query report:** downloads a page listing the shifts, rates and rules, to show payroll.
+- **List / Calendar:** green days are a full shift or more, yellow are under. A night shift shows on the day it started.
+- **Week buttons:** green if the week met its hours, yellow if under. Tap for hours and earnings.
+- **Marking days:** choose Holiday, Sick, Bank holiday or Overtime shift. In the calendar, tap the day.
+
+## Projection
+Days of this month that aren't on your card yet are guessed, at 9 paid hours each, from the pattern of the last 8 weeks.
+They are shaded purple and the total reads **Projected gross**. To correct a guess, set the day to **Day off** or **Work day**.
+The query report never includes guesses. Projection can be turned off in Settings.
+
+## How pay is worked out (default rules)
+- Every screen and the query report show day rate and night rate hours separately, for basic and overtime.
+- A 45 minute unpaid break comes off each shift. Start times are rounded to the nearest 15 minutes, finish times up to the next 15.
+- Overtime starts after 45 hours in a week. Each holiday or bank holiday lowers that by 9 hours.
+- A week short of 9 hours per shift is topped up.
+- A week ends after a rest of 24 hours or more.
+- A shift uses the day type (weekday or weekend) of the day it **started**.
+- Day rate 06:00 to 18:00, night rate otherwise.
+- Overtime shifts are all paid at overtime rates and don't count towards the week.
+- Overtime is paid the month after it is worked.
+
+All of these can be changed in **Settings**. Your changes apply only to your phone.
+
+## Keeping your data
+- **Download a backup** (Settings) now and then. Your card only holds a limited period.
+- Clearing browser data, or setting your browser to delete data when it closes, removes your history.
+- A backup holds your work history and pay figures. Don't share it.
+- **Clear cache** removes history and marked days. It keeps rates and the payslip log.
+- A yellow warning appears when your newest record is more than 28 days old.
+
+## Offline use
+Open the app once with a signal. After that it opens without one.
+
+## Problems
+| Problem | Try |
+| --- | --- |
+| "Couldn't read this file" | Check it is the `.DDD` file from a driver card, and download again |
+| A shift shows "no rate" | It is older than the earliest rates in Settings |
+| Total differs from payslip | Check rates, leave amounts, marked days and the query report. Allowances aren't included |
+| An update hasn't appeared | Wait 10 minutes, close the tab and reopen |
