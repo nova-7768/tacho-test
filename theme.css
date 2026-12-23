@@ -36,3 +36,6 @@
   --under-bg: #fde047;  --under-text: #3b2a00;
   --marked-bg: rgba(34, 211, 238, 0.25);
 }
+
+/* Projected (guessed) days */
+:root { --projected-bg: #c4b5fd; --projected-text: #1e1147; }

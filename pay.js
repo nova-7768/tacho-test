@@ -26,6 +26,12 @@
     return (mode === "nearest" ? Math.abs(offset - 7.5) : Math.min(offset, 15 - offset)) <= 2;
   }
 
+  // Rounding up: only flag a finish just past a quarter, not one exactly on it.
+  function endBorderline(t, mode) {
+    const offset = (t % SLOT) / 60000;
+    return mode === "ceil" ? offset > 0 && offset <= 2 : borderline(t, mode);
+  }
+
   function buildShifts(periods, s) {
     const shifts = [];
     for (const p of periods.filter(p => onDuty(p.kind) && !p.open)) {
@@ -38,7 +44,8 @@
 
   // One shift: paid 15-minute slots after the break.
   function slotShift(shift, periods, cfg) {
-    const s = cfg.settings, start = snap(shift.rawStart, s.snap_mode), end = snap(shift.rawEnd, s.snap_mode);
+    const s = cfg.settings, endMode = s.end_snap_mode || "ceil";
+    const start = snap(shift.rawStart, s.snap_mode), end = snap(shift.rawEnd, endMode);
     const slots = [];
     for (let t = start; t < end; t += SLOT) {
       const h = Number(hourFmt.format(t));
@@ -60,7 +67,7 @@
     return {...shift, start, end, date, month: date.slice(0, 7),
       dayType: weekday === 6 || weekday === 0 ? "weekend" : "weekday",
       paid: slots.filter((_, i) => !out.has(i)),
-      borderline: borderline(shift.rawStart, s.snap_mode) || borderline(shift.rawEnd, s.snap_mode)};
+      borderline: borderline(shift.rawStart, s.snap_mode) || endBorderline(shift.rawEnd, endMode)};
   }
 
   const sundayOf = date => {
@@ -79,9 +86,37 @@
     return next.rawStart - prev.rawEnd >= s.weekly_rest_hours * HOUR;
   }
 
+  // Which pay week each marked leave day belongs to. weeks = arrays of shifts.
+  function attach(weeks, leave, s) {
+    const noon = d => Date.parse(d + "T12:00Z"), per = weeks.map(() => []), loose = {};
+    for (const l of leave) {
+      const t = noon(l.date);
+      const gap = weeks.map(w => {
+        if (s.week_mode === "sunday") return sundayOf(w[0].date) === sundayOf(l.date) ? 0 : Infinity;
+        const a = noon(w[0].date), b = noon(w.at(-1).date);
+        return t < a ? a - t : t > b ? t - b : 0;
+      });
+      const best = gap.indexOf(Math.min(...gap));
+      if (best >= 0 && gap[best] <= 3 * DAY) per[best].push(l);
+      else (loose[sundayOf(l.date)] ??= []).push(l);
+    }
+    return {per, loose};
+  }
+
+  // Weekly hours, less a standard day for each day of leave that isn't also a worked day.
+  const REDUCES = {"Holiday": ["reduce_holiday", true], "Bank holiday": ["reduce_bank", true], "Sick": ["reduce_sick", false]};
+  function weekTarget(shifts, leave, s) {
+    const worked = new Set(shifts.map(x => x.date));
+    const days = new Set(leave.filter(l => {
+      const [key, fallback] = REDUCES[l.type] || [];
+      return key && (s[key] ?? fallback) && !worked.has(l.date);
+    }).map(l => l.date)).size;
+    return {days, hours: Math.max(0, s.weekly_hours - days * s.standard_hours)};
+  }
+
   function calculate(periods, cfg, leave, otDates = []) {
     const s = cfg.settings, leaveDates = new Set(leave.map(l => l.date));
-    const std = Math.round(s.standard_hours * 4), weekLimit = Math.round(s.weekly_hours * 4);
+    const std = Math.round(s.standard_hours * 4);
     const weekly = s.ot_mode === "weekly";
     const shifts = buildShifts(periods, s).map(x => slotShift(x, periods, cfg)).filter(x => x.paid.length);
     for (const x of shifts) x.otShift = otDates.includes(x.date);
@@ -90,7 +125,9 @@
       const week = weeks[weeks.length - 1];
       if (week && !newWeek(week[week.length - 1], sh, leaveDates, s)) week.push(sh); else weeks.push([sh]);
     }
+    const attached = attach(weeks, leave, s).per;
     weeks.forEach((week, number) => {
+      const weekLimit = Math.round(weekTarget(week, attached[number], s).hours * 4);
       // Overtime shifts stand apart: they don't count towards the week or get topped up.
       const normalShifts = week.filter(x => !x.otShift);
       const worked = normalShifts.reduce((n, x) => n + x.paid.length, 0);
@@ -121,13 +158,28 @@
         const main = sh.paid.filter(x => x.band === "night").length * 2 >= sh.paid.length ? "night" : "day";
         const standardPay = normal.reduce((n, x) => n + rate(x.band) / 4, 0)
           + topUp * rate(s.topup_band === "shift" ? main : s.topup_band) / 4;
-        Object.assign(sh, {week: number, noRates: !rates, hours: sh.paid.length / 4,
+        // Hours and money by basic/overtime and day/night. A top-up counts in the band it is paid at.
+        const split = emptySplit();
+        const put = (key, hours, value) => { split[key].h += hours; split[key].p += hours * value; split[key].rate = value; };
+        for (const x of normal) put("basic_" + x.band, .25, rate(x.band));
+        for (const x of over) put("ot_" + x.band, .25, rate(x.band, true));
+        const topBand = s.topup_band === "shift" ? main : s.topup_band;
+        if (topUp) put("basic_" + topBand, topUp / 4, rate(topBand));
+        Object.assign(sh, {split, week: number, noRates: !rates, hours: sh.paid.length / 4,
           standardHours: (normal.length + topUp) / 4, overtimeHours: over.length / 4,
           toppedUp: topUp / 4, standardPay,
           overtimePay: over.reduce((n, x) => n + rate(x.band, true) / 4, 0)});
       }
     });
     return shifts;
+  }
+
+  const BANDS = ["basic_day", "basic_night", "ot_day", "ot_night"];
+  const emptySplit = () => Object.fromEntries(BANDS.map(k => [k, {h: 0, p: 0, rate: 0}]));
+  function addSplits(shifts) {
+    const total = emptySplit();
+    for (const x of shifts) for (const k of BANDS) { total[k].h += x.split[k].h; total[k].p += x.split[k].p; }
+    return total;
   }
 
   const previousMonth = m => new Date(Date.parse(m + "-01T12:00Z") - DAY).toISOString().slice(0, 7);
@@ -138,31 +190,24 @@
     const sum = (list, key) => list.reduce((n, x) => n + Number(x[key] || 0), 0);
     const standard = sum(mine, "standardPay"), brought = sum(before, "overtimePay");
     const leavePay = sum(leave.filter(l => l.date.startsWith(m)), "amount");
-    return {shifts: mine, standard: pennies(standard), brought: pennies(brought), leave: pennies(leavePay),
+    return {shifts: mine, split: addSplits(mine), broughtSplit: addSplits(before), standard: pennies(standard), brought: pennies(brought), leave: pennies(leavePay),
       expected: pennies(standard + brought + leavePay), carried: pennies(sum(mine, "overtimePay"))};
   }
 
   // Pay weeks for display: the same grouping used for overtime, with marked leave attached.
-  function weeks(shifts, leave) {
-    const list = [], noon = d => Date.parse(d + "T12:00Z");
-    for (const x of shifts) {
-      (list[x.week] ??= {shifts: [], leave: []}).shifts.push(x);
-    }
-    const spans = list.map(w => [noon(w.shifts[0].date), noon(w.shifts.at(-1).date)]);
-    const loose = {};
-    for (const l of leave) {
-      const t = noon(l.date);
-      const gap = spans.map(([a, b]) => t < a ? a - t : t > b ? t - b : 0);
-      const best = gap.indexOf(Math.min(...gap));
-      if (best >= 0 && gap[best] <= 3 * DAY) list[best].leave.push(l);
-      else (loose[sundayOf(l.date)] ??= {shifts: [], leave: []}).leave.push(l);
-    }
+  function weeks(shifts, leave, cfg) {
+    const s = cfg.settings, grouped = [];
+    for (const x of shifts) (grouped[x.week] ??= []).push(x);
+    const {per, loose} = attach(grouped, leave, s);
+    const list = grouped.map((w, i) => ({shifts: w, leave: per[i]}))
+      .concat(Object.values(loose).map(l => ({shifts: [], leave: l})));
     const sum = (a, k) => a.reduce((n, x) => n + Number(x[k] || 0), 0);
-    return list.concat(Object.values(loose)).map(w => {
+    return list.map(w => {
       const dates = [...w.shifts, ...w.leave].map(x => x.date).sort();
       const basicPay = pennies(sum(w.shifts, "standardPay")), otPay = pennies(sum(w.shifts, "overtimePay"));
       const leavePay = pennies(sum(w.leave, "amount"));
-      return {...w, dates, first: dates[0], last: dates.at(-1),
+      const target = weekTarget(w.shifts, w.leave, s);
+      return {...w, split: addSplits(w.shifts), dates, target: target.hours, leaveDays: target.days, first: dates[0], last: dates.at(-1),
         worked: sum(w.shifts, "hours"), counted: sum(w.shifts.filter(x => !x.otShift), "hours"),
         otShiftHours: sum(w.shifts.filter(x => x.otShift), "hours"),
         basicHours: sum(w.shifts, "standardHours"), otHours: sum(w.shifts, "overtimeHours"),
@@ -171,7 +216,7 @@
     }).sort((a, b) => a.first.localeCompare(b.first));
   }
 
-  const api = {weeks, merge, calculate, month, previousMonth, localDate};
+  const api = {buildShifts, weeks, merge, calculate, month, previousMonth, localDate};
   root.Pay = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
