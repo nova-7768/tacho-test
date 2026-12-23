@@ -16,7 +16,12 @@
     "week_mode": "rest",
     "holiday_pay": 0,
     "sick_pay": 0,
-    "bank_pay": 0
+    "bank_pay": 0,
+    "reduce_holiday": true,
+    "reduce_bank": true,
+    "reduce_sick": false,
+    "end_snap_mode": "ceil",
+    "projection": true
   },
   "rates": {
     "2026-08-23": {

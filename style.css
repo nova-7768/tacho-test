@@ -72,3 +72,12 @@ td, th { padding: 6px 3px; border-bottom: 1px solid var(--glass-edge); }
 dialog { background: var(--glass-strong); color: var(--text); width: min(92vw, var(--width)); padding: var(--gap); text-align: center; }
 dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
 footer { margin-top: var(--gap); font-size: 0.85em; }
+button.danger { background: #be123c; color: #fff; }
+button:disabled { opacity: 0.45; cursor: default; }
+#reminder:not(:empty) { padding: var(--gap); border-radius: var(--radius); background: var(--under-bg); color: var(--under-text); }
+h2 { font-size: 1.15em; margin: 0 0 8px; }
+#log button { padding: 2px 9px; }
+.cal td.projected, .key.projected { background: var(--projected-bg); color: var(--projected-text); border-style: dashed; }
+.day.projected { background: var(--projected-bg); color: var(--projected-text); border-radius: var(--radius-small); margin: 6px 0; }
+.day.projected .soft { color: inherit; }
+.day.projected select { background: var(--bg-top); }

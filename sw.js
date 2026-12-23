@@ -1,27 +1,30 @@
-// Receives the shared file and keeps it on this phone. Nothing is sent anywhere.
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+// Offline use: try the network first, fall back to the last saved copy.
+const CACHE = "tacho-pay-files";
+const FILES = ["./", "index.html", "theme.css", "style.css", "reader.js", "pay.js", "history.js", "project.js", "extras.js", "defaults.json"];
+
+self.addEventListener("install", event => {
+  event.waitUntil(caches.open(CACHE)
+    .then(cache => Promise.all(FILES.map(f => fetch(f, {cache: "reload"}).then(r => r.ok && cache.put(f, r)))))
+    .then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil(caches.delete("shared").then(() => self.clients.claim()));   // "shared" was the old share test
+});
 
 self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
-  if (event.request.method !== "POST" || !url.pathname.endsWith("/share-target")) return;
+  if (event.request.method !== "GET" || url.origin !== location.origin) return;
   event.respondWith((async () => {
-    const cache = await caches.open("shared");
-    let info = { error: "The share arrived but contained no file." };
+    const cache = await caches.open(CACHE), key = url.origin + url.pathname;
     try {
-      const file = (await event.request.formData()).get("card");
-      if (file && file.name !== undefined) {
-        const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-        info = {
-          name: file.name, type: file.type || "(none)", size: file.size,
-          start: [...head].map(b => b.toString(16).padStart(2, "0")).join(" "),
-          when: new Date().toISOString()
-        };
-      }
+      const response = await fetch(event.request);
+      if (response.ok) await cache.put(key, response.clone());
+      return response;
     } catch (err) {
-      info = { error: String(err) };
+      const copy = await cache.match(key);
+      if (copy) return copy;
+      throw err;
     }
-    await cache.put("last", new Response(JSON.stringify(info)));
-    return Response.redirect("./?shared=1", 303);
   })());
 });
