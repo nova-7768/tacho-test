@@ -76,12 +76,27 @@
     return d.toISOString().slice(0, 10);
   };
 
+  // Runs of marked days long enough to be a whole week off. Returns {date: first date of its run}.
+  function leaveBlocks(leaveDates, s) {
+    const need = s.full_week_leave_days ?? 5, out = {};
+    const shiftDay = (d, n) => new Date(Date.parse(d + "T12:00Z") + n * DAY).toISOString().slice(0, 10);
+    for (const first of leaveDates) {
+      if (leaveDates.has(shiftDay(first, -1))) continue;
+      const run = [first];
+      while (leaveDates.has(shiftDay(run.at(-1), 1))) run.push(shiftDay(run.at(-1), 1));
+      if (s.week_mode !== "sunday" && run.length >= need) for (const d of run) out[d] = first;
+    }
+    return out;
+  }
+
   // A weekly rest ends the week. Marked leave days don't count towards that rest.
   function newWeek(prev, next, leaveDates, s) {
     if (s.week_mode === "sunday") return sundayOf(prev.date) !== sundayOf(next.date);
     const between = [];
     for (let t = Date.parse(prev.date + "T12:00Z") + DAY; t < Date.parse(next.date + "T12:00Z"); t += DAY)
       between.push(new Date(t).toISOString().slice(0, 10));
+    const blocks = leaveBlocks(leaveDates, s);
+    if (between.some(d => blocks[d])) return true;          // a week off separates them
     if (between.some(d => leaveDates.has(d))) return between.some(d => !leaveDates.has(d));
     return next.rawStart - prev.rawEnd >= s.weekly_rest_hours * HOUR;
   }
@@ -89,8 +104,10 @@
   // Which pay week each marked leave day belongs to. weeks = arrays of shifts.
   function attach(weeks, leave, s) {
     const noon = d => Date.parse(d + "T12:00Z"), per = weeks.map(() => []), loose = {};
+    const blocks = leaveBlocks(new Set(leave.map(l => l.date)), s);
     for (const l of leave) {
       const t = noon(l.date);
+      if (blocks[l.date]) { (loose[blocks[l.date]] ??= []).push(l); continue; }   // a week of its own
       const gap = weeks.map(w => {
         if (s.week_mode === "sunday") return sundayOf(w[0].date) === sundayOf(l.date) ? 0 : Infinity;
         const a = noon(w[0].date), b = noon(w.at(-1).date);

@@ -21,7 +21,9 @@
     "reduce_bank": true,
     "reduce_sick": false,
     "end_snap_mode": "ceil",
-    "projection": true
+    "projection": true,
+    "projection_average": true,
+    "full_week_leave_days": 5
   },
   "rates": {
     "2026-08-23": {

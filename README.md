@@ -21,9 +21,12 @@ Add new downloads any time. Days already stored are not duplicated.
 - **List / Calendar:** green days are a full shift or more, yellow are under. A night shift shows on the day it started.
 - **Week buttons:** green if the week met its hours, yellow if under. Tap for hours and earnings.
 - **Marking days:** choose Holiday, Sick, Bank holiday or Overtime shift. In the calendar, tap the day.
+- **A day's pay:** in the calendar, press and hold a day (or hover with a mouse). Let go to close it.
 
 ## Projection
-Days of this month that aren't on your card yet are guessed, at 9 paid hours each, from the pattern of the last 8 weeks.
+Days of this month that aren't on your card yet are guessed from the pattern of the last 8 weeks. Each guessed shift uses your
+average paid hours so far this month (with last month added if there are fewer than 4 shifts), never less than 9.
+You can switch this to a flat 9 hours in Settings.
 They are shaded purple and the total reads **Projected gross**. To correct a guess, set the day to **Day off** or **Work day**.
 The query report never includes guesses. Projection can be turned off in Settings.
 
@@ -33,6 +36,8 @@ The query report never includes guesses. Projection can be turned off in Setting
 - Overtime starts after 45 hours in a week. Each holiday or bank holiday lowers that by 9 hours.
 - A week short of 9 hours per shift is topped up.
 - A week ends after a rest of 24 hours or more.
+- 5 or more marked leave days in a row make their own week. The next week starts with your next shift.
+  Mark each day of the leave, without gaps. You can change the number in Settings.
 - A shift uses the day type (weekday or weekend) of the day it **started**.
 - Day rate 06:00 to 18:00, night rate otherwise.
 - Overtime shifts are all paid at overtime rates and don't count towards the week.
