@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tacho Pay</title>
+<meta name="theme-color" content="#1b1036">
+<link rel="stylesheet" href="theme.css?v=4">
+<link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+<h1>Tacho Pay</h1>
+<p id="msg" role="status"></p>
+
+<section id="pay">
+  <p class="soft" id="hint">Tap <b>Open card file</b> below. Your file stays on this phone.</p>
+  <div id="out" hidden>
+    <div class="card">
+    <label>Pay month <select id="month"></select></label>
+    <table><tbody id="summary"></tbody></table>
+    <label>Payslip gross £ <input type="number" step="0.01" inputmode="decimal" id="gross"></label>
+    <p id="variance"></p>
+    </div>
+    <div class="tabs"><button id="vList" aria-current="true">List</button><button id="vCal">Calendar</button></div>
+    <div id="listView" class="card">
+    <div id="list"></div>
+    <p><small>* close to a rounding point. † topped up to a standard shift. Overtime is paid the following month.</small></p>
+    </div>
+    <div id="calView" class="card" hidden>
+    <table class="cal"><thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead><tbody id="cal"></tbody></table>
+    <p><small><span class="key met">Green</span> a full shift or more. <span class="key under">Yellow</span> under.
+    Hours are after the break. A night shift shows on the day it started.<br><b>Tap a day</b> to mark it.</small></p>
+    <div id="calWeeks"></div>
+    </div>
+  </div>
+  <fieldset><legend>Marked days this month</legend>
+    <p><small>Mark days in the calendar. Leave pay blank to use the amount in Settings.</small></p>
+    <table><tbody id="leave"></tbody></table>
+  </fieldset>
+</section>
+
+<section id="set" hidden>
+  <p id="version"></p>
+  <p>Changes are saved on this phone only. Changed boxes are outlined.</p>
+  <div id="rates"></div>
+  <p><label>New rates from <input type="date" id="newFrom"></label><button id="addRates">Add pay rise</button></p>
+  <fieldset><legend>Rules</legend><div id="rules"></div></fieldset>
+  <p><button id="reset">Reset to shared settings</button></p>
+  <fieldset><legend>For the person who shares this app</legend>
+    <p>Saves what you see here as a new <code>defaults.json</code>. Upload it to GitHub to make it everyone's default. Anyone can read that file.</p>
+    <button id="export">Download defaults.json</button>
+  </fieldset>
+</section>
+
+<footer class="soft">Unofficial personal tool. Not made or endorsed by any employer. Check figures against your payslip.</footer>
+
+<dialog id="weekDlg"><h2 id="weekTitle"></h2><table><tbody id="weekBody"></tbody></table><p><small id="weekNote"></small></p><form method="dialog"><button>Close</button></form></dialog>
+
+<nav class="dock">
+  <label class="file">Open card file<input type="file" id="pick"></label>
+  <div class="tabs"><button id="tabPay" aria-current="true">Pay</button><button id="tabSet">Settings</button></div>
+</nav>
+
+<script src="reader.js?v=4"></script>
+<script src="pay.js?v=4"></script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem("tachopay." + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("tachopay." + k, JSON.stringify(v)); } catch { $("msg").textContent = "This browser isn't saving changes."; } }
+};
+let shared, mine = store.get("mine2", {settings: {}, rates: {}}), leave = store.get("leave", []), otDays = store.get("otDays", []), card = null;
+const cfg = () => Pay.merge(shared, mine);
+const LEAVE_KEY = {"Holiday": "holiday_pay", "Sick": "sick_pay", "Bank holiday": "bank_pay"};
+const pricedLeave = () => leave.map(l => ({...l, amount: l.amount ?? Number(cfg().settings[LEAVE_KEY[l.type]] || 0)}));
+
+function markDay(date, type) {
+  const old = leave.find(l => l.date === date);
+  leave = leave.filter(l => l.date !== date);
+  otDays = otDays.filter(d => d !== date);
+  if (type === "Overtime shift") otDays.push(date);
+  else if (type) leave.push({date, type, amount: old?.type === type ? old.amount : null});
+  leave.sort((a, b) => a.date.localeCompare(b.date));
+  store.set("leave", leave); store.set("otDays", otDays);
+  renderPay();
+}
+const gbp = x => "£" + x.toFixed(2);
+const clock = new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
+
+function row(body, cells) { const tr = body.insertRow(); for (const c of cells) tr.insertCell().textContent = c; return tr; }
+
+function renderPay() {
+  $("leave").textContent = "";
+  const m = $("month").value;
+  for (const l of leave.filter(l => !m || l.date.startsWith(m))) {
+    const tr = row($("leave"), [l.date.slice(8) + "/" + l.date.slice(5, 7), l.type]);
+    const input = el("input");
+    input.type = "number"; input.step = "0.01"; input.min = "0"; input.inputMode = "decimal"; input.style.width = "6rem";
+    input.value = l.amount ?? "";
+    input.placeholder = Number(cfg().settings[LEAVE_KEY[l.type]] || 0).toFixed(2);
+    input.onchange = () => { l.amount = input.value === "" ? null : Number(input.value); store.set("leave", leave); renderPay(); };
+    tr.insertCell().append("£", input);
+  }
+  if (!card) return;
+  try {
+    const paidLeave = pricedLeave(), shifts = Pay.calculate(card.periods, cfg(), paidLeave, otDays), r = Pay.month(shifts, paidLeave, m);
+    $("summary").textContent = "";
+    row($("summary"), ["Basic pay", gbp(r.standard)]);
+    row($("summary"), ["Overtime from " + Pay.previousMonth(m), gbp(r.brought)]);
+    row($("summary"), ["Leave", gbp(r.leave)]);
+    row($("summary"), ["Expected gross", gbp(r.expected)]).className = "total";
+    row($("summary"), ["Overtime carried to next month", gbp(r.carried)]);
+    const g = $("gross").value;
+    $("variance").textContent = g === "" ? "" : "Payslip minus expected: " + gbp(Number(g) - r.expected);
+    renderWeeks(m, Pay.weeks(shifts, paidLeave));
+    renderCalendar(m, r.shifts);
+    const notes = [];
+    if (paidLeave.some(l => l.date.startsWith(m) && !l.amount)) notes.push("Some marked days have no pay amount yet.");
+    if (shifts.some(x => x.noRates && (x.month === m || x.month === Pay.previousMonth(m))))
+      notes.push("Some shifts are older than your earliest pay rates, so they aren't priced.");
+    const first = Pay.localDate(card.periods[0].start), last = Pay.localDate(card.periods.at(-1).start);
+    if (first > Pay.previousMonth(m) + "-01") notes.push("The card data starts " + first + ", so last month's overtime may be incomplete.");
+    if (last.slice(0, 7) === m) notes.push("This month may not be finished, and the last week's overtime can still change.");
+    $("msg").textContent = notes.join(" ");
+  } catch (e) { $("msg").textContent = e.message; }
+}
+
+const dm = d => d.slice(8) + "/" + d.slice(5, 7);
+const dayName = d => new Intl.DateTimeFormat("en-GB", {weekday: "short", timeZone: "UTC"}).format(new Date(d + "T12:00Z"));
+
+function picker(date) {
+  const pick = el("select"), off = leave.find(l => l.date === date);
+  pick.setAttribute("aria-label", "Mark " + date);
+  pick.add(new Option("Normal", ""));
+  for (const type of ["Holiday", "Sick", "Bank holiday", "Overtime shift"]) pick.add(new Option(type, type));
+  pick.value = otDays.includes(date) ? "Overtime shift" : off ? off.type : "";
+  pick.onchange = () => markDay(date, pick.value);
+  return pick;
+}
+
+function weekButton(w) {
+  const target = Number(cfg().settings.weekly_hours), diff = w.counted - target;
+  const text = diff > 0 ? diff.toFixed(2) + "h over " + target : diff < 0 ? (-diff).toFixed(2) + "h under " + target : "Exactly " + target + "h";
+  const b = el("button", "Week " + dm(w.first) + " to " + dm(w.last));
+  b.className = "week " + (diff >= 0 ? "met" : "under");
+  b.append(el("small", w.counted.toFixed(2) + "h · " + text + " · details ›"));
+  b.onclick = () => showWeek(w);
+  return b;
+}
+
+function showWeek(w) {
+  $("weekTitle").textContent = "Week " + dm(w.first) + " to " + dm(w.last);
+  $("weekBody").textContent = "";
+  const money = x => w.noRates ? "incomplete: " + gbp(x) : gbp(x);
+  for (const [name, value] of [["Shifts worked", w.shifts.length], ["Total hours worked", w.worked.toFixed(2)],
+    ["Hours counting to " + cfg().settings.weekly_hours, w.counted.toFixed(2)], ["Overtime shift hours", w.otShiftHours.toFixed(2)],
+    ["Basic hours paid", w.basicHours.toFixed(2)], ["of which topped up", w.toppedUp.toFixed(2)],
+    ["Overtime hours paid", w.otHours.toFixed(2)], ["Basic pay", money(w.basicPay)], ["Overtime pay", money(w.otPay)],
+    ["Leave pay", gbp(w.leavePay)], ["Earned this week", money(w.earned)]]) row($("weekBody"), [name, value]);
+  $("weekBody").rows[$("weekBody").rows.length - 1].className = "total";
+  $("weekNote").textContent = "Before tax. Overtime is paid the month after the shift. Leave is not counted as hours worked."
+    + (w.noRates ? " Some shifts have no pay rate." : "");
+  $("weekDlg").showModal();
+}
+
+const inMonth = (w, m) => w.dates.some(d => d.startsWith(m));
+
+function renderWeeks(m, weeks) {
+  $("list").textContent = ""; $("calWeeks").textContent = "";
+  for (const w of weeks.filter(w => inMonth(w, m))) {
+    $("calWeeks").append(weekButton(w));
+    $("list").append(weekButton(w));
+    for (const date of [...new Set(w.dates)].filter(d => d.startsWith(m))) {
+      const box = el("div"); box.className = "day";
+      box.append(el("b", dayName(date) + " " + dm(date)));
+      for (const x of w.shifts.filter(x => x.date === date)) {
+        box.append(el("div", clock.format(x.start) + "–" + clock.format(x.end) + " · " + x.hours.toFixed(2) + "h"
+          + (x.borderline ? " *" : "") + (x.otShift ? " · OT shift" : "")));
+        const pay = x.noRates ? "no rate" : "basic " + gbp(x.standardPay) + (x.toppedUp ? " †" : "") + " · overtime " + gbp(x.overtimePay);
+        const line = el("div", pay); line.className = "soft"; box.append(line);
+      }
+      box.append(picker(date));
+      $("list").append(box);
+    }
+  }
+}
+
+function renderCalendar(m, shifts) {
+  const body = $("cal"), first = new Date(m + "-01T12:00Z");
+  const days = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const blank = (first.getUTCDay() + 6) % 7;   // weeks start on Monday
+  body.textContent = "";
+  let tr;
+  for (let i = 0; i < Math.ceil((blank + days) / 7) * 7; i++) {
+    if (i % 7 === 0) tr = body.insertRow();
+    const td = tr.insertCell(), n = i - blank + 1;
+    if (n < 1 || n > days) continue;
+    const date = m + "-" + String(n).padStart(2, "0");
+    td.append(el("div", String(n)));
+    const found = shifts.filter(x => x.date === date);
+    if (found.length) {
+      const hours = found.reduce((t, x) => t + x.hours, 0);
+      td.className = hours >= cfg().settings.standard_hours ? "met" : "under";
+      td.append(el("small", hours.toFixed(2) + "h"));
+    }
+    const off = leave.find(l => l.date === date), ot = otDays.includes(date);
+    if (off) td.append(el("small", off.type === "Bank holiday" ? "Bank" : off.type));
+    if (ot) td.append(el("small", "OT shift"));
+    if ((off || ot) && !found.length) td.classList.add("marked");
+    td.append(picker(date));
+  }
+}
+for (const [button, view] of [["vList", "listView"], ["vCal", "calView"]]) $(button).onclick = () => {
+  $("listView").hidden = view !== "listView"; $("calView").hidden = view !== "calView";
+  $("vList").setAttribute("aria-current", view === "listView"); $("vCal").setAttribute("aria-current", view === "calView");
+  store.set("view", button);
+};
+if (store.get("view") === "vCal") $("vCal").click();
+
+$("pick").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  $("tabPay").click();
+  try {
+    card = readCard(new Uint8Array(await file.arrayBuffer()));
+    const months = [...new Set(card.periods.map(p => Pay.localDate(p.start).slice(0, 7)))].sort().reverse();
+    $("month").replaceChildren(...months.map(m => new Option(m, m)));
+    $("out").hidden = false; $("hint").hidden = true;
+    $("msg").textContent = "";
+    renderPay();
+  } catch (err) { card = null; $("out").hidden = true; $("hint").hidden = false; $("msg").textContent = "Couldn't read this file: " + err.message; }
+};
+$("month").onchange = () => { $("gross").value = ""; renderPay(); };
+$("gross").oninput = renderPay;
+const RATE_NAMES = {weekday_day: "Weekday day", weekday_night: "Weekday night", weekend_day: "Weekend day",
+  weekend_night: "Weekend night", ot_weekday_day: "Overtime: weekday day", ot_weekday_night: "Overtime: weekday night",
+  ot_weekend_day: "Overtime: weekend day", ot_weekend_night: "Overtime: weekend night"};
+const RULES = {standard_hours: "Standard hours per shift", guarantee: "Short shifts paid as standard",
+  break_minutes: "Unpaid break (minutes)", break_mode: "Break taken from", daily_rest_hours: "Rest that ends a shift (h)",
+  weekly_rest_hours: "Rest that ends a week (h)", night_start: "Night rate starts (hour)", night_end: "Night rate ends (hour)",
+  ot_mode: "Overtime counted", weekly_hours: "Weekly hours before overtime", week_mode: "Pay week", snap_mode: "Round times", topup_band: "Short-shift top-up rate",
+  holiday_pay: "Holiday pay per day (£)", sick_pay: "Sick pay per day (£)", bank_pay: "Bank holiday pay per day (£)"};
+const CHOICES = {break_mode: {day_first: "Day-rate time first", earliest: "Start of shift", actual_rest: "Recorded rest"},
+  snap_mode: {nearest: "To nearest 15", floor: "Down", ceil: "Up"},
+  topup_band: {shift: "Same as most of shift", day: "Day rate", night: "Night rate"},
+  guarantee: {true: "Yes", false: "No"},
+  ot_mode: {weekly: "After weekly hours", daily: "Per shift, pooled"},
+  week_mode: {rest: "Ends at weekly rest", sunday: "Sunday to Saturday"}};
+
+function field(label, value, changed, choices, save) {
+  const wrap = el("label", label), input = el(choices ? "select" : "input");
+  if (choices) for (const [v, text] of Object.entries(choices)) input.add(new Option(text, v));
+  else { input.type = "number"; input.step = "0.01"; input.min = "0"; input.inputMode = "decimal"; }
+  input.value = value ?? "";
+  if (changed) input.className = "changed";
+  input.onchange = () => { save(input.value); store.set("mine2", mine); renderSettings(); renderPay(); };
+  wrap.append(input);
+  return wrap;
+}
+
+function renderSettings() {
+  const c = cfg();
+  $("version").textContent = "Shared settings: " + shared.version;
+  $("rates").replaceChildren(...Object.keys(c.rates).sort().map(from => {
+    const box = el("fieldset");
+    box.append(el("legend", "£ per hour from " + from));
+    for (const [k, name] of Object.entries(RATE_NAMES))
+      box.append(field(name, c.rates[from][k], mine.rates[from]?.[k] !== undefined, null, v => {
+        const set = mine.rates[from] ??= {};
+        if (v === "" || Number(v) === shared.rates[from]?.[k]) delete set[k]; else set[k] = Number(v);
+        if (!Object.keys(set).length && shared.rates[from]) delete mine.rates[from];
+      }));
+    if (!shared.rates[from]) {
+      const b = el("button", "Remove these rates");
+      b.onclick = () => { delete mine.rates[from]; store.set("mine2", mine); renderSettings(); renderPay(); };
+      box.append(b);
+    }
+    return box;
+  }));
+  $("rules").replaceChildren(...Object.entries(RULES).map(([k, name]) =>
+    field(name, String(c.settings[k]), mine.settings[k] !== undefined, CHOICES[k], v => {
+      const value = k === "guarantee" ? v === "true" : CHOICES[k] ? v : Number(v);
+      if (v === "" || value === shared.settings[k]) delete mine.settings[k]; else mine.settings[k] = value;
+    })));
+}
+
+$("addRates").onclick = () => {
+  const from = $("newFrom").value;
+  if (!from) return;
+  const c = cfg(), latest = Object.keys(c.rates).filter(d => d <= from).sort().pop();
+  if (!c.rates[from]) mine.rates[from] = {...c.rates[latest]};
+  store.set("mine2", mine); renderSettings(); renderPay();
+};
+$("reset").onclick = () => {
+  if (!confirm("Discard your own rates and rules on this phone?")) return;
+  mine = {settings: {}, rates: {}}; store.set("mine2", mine); renderSettings(); renderPay();
+};
+$("export").onclick = () => {
+  const data = {version: "Updated " + Pay.localDate(Date.now()), ...cfg()};
+  const a = el("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: "application/json"}));
+  a.download = "defaults.json";
+  document.body.append(a); a.click(); a.remove();
+};
+for (const [tab, section] of [["tabPay", "pay"], ["tabSet", "set"]]) $(tab).onclick = () => {
+  $("pay").hidden = section !== "pay"; $("set").hidden = section !== "set";
+  $("tabPay").setAttribute("aria-current", section === "pay"); $("tabSet").setAttribute("aria-current", section === "set");
+};
+
+fetch("defaults.json", {cache: "no-store"}).then(r => { if (!r.ok) throw new Error(); return r.json(); })
+  .then(d => { shared = d; mine.settings ??= {}; mine.rates ??= {}; renderSettings(); renderPay(); })
+  .catch(() => { $("msg").textContent = "Couldn't load defaults.json. Check it was uploaded."; $("pick").disabled = true; });
+</script>
+</body>
+</html>
