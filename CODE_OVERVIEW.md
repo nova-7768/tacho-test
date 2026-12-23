@@ -1,4 +1,4 @@
-# Code overview (version 7)
+# Code overview (version 9)
 
 A static web app: no server, no build step, no third-party libraries.
 
@@ -9,7 +9,8 @@ A static web app: no server, no build step, no third-party libraries.
 | `reader.js` | Reads a raw `.DDD` card download: card number and daily activities. Does not check digital signatures |
 | `history.js` | Stores activity by day and merges new downloads minute by minute |
 | `pay.js` | All pay rules. No screen or storage code, so it can be tested on its own |
-| `project.js` | Guesses the rest of the month: finds the repeating cycle, typical start time, and adds 9 hour shifts |
+| `project.js` | Guesses the rest of the month: finds the repeating cycle, typical start time, and adds shifts of the recent average length |
+| `calendar.js` | Calendar days: hold or hover for that day's pay, tap for the mark menu |
 | `extras.js` | Backup and restore, payslip log, query report, reminder, version number, startup |
 | `sw.js` | Offline use: network first, saved copy if there is no signal |
 | `defaults.json` | Shared pay rates (by start date) and rules |
@@ -27,7 +28,7 @@ Shifts and pay are never stored. They are recalculated from activity each time, 
 ## Pay steps (`pay.js`)
 1. `buildShifts`: joins driving, work and availability; a rest of 9 h or more ends a shift.
 2. `slotShift`: rounds the start (nearest) and finish (up), cuts into 15 minute slots, labels day or night, removes the break.
-3. `newWeek` and `attach`: group shifts into pay weeks and attach leave.
+3. `leaveBlocks`, `newWeek` and `attach`: group shifts into pay weeks and attach leave. A long run of leave is its own week.
 4. `weekTarget`: weekly hours less leave days.
 5. `calculate`: prices basic, overtime, top-up and overtime shifts.
 
@@ -52,3 +53,5 @@ Shifts and pay are never stored. They are recalculated from activity each time, 
 | 5 | Backup and restore, payslip log, query report, reminder, offline use, guides |
 | 6 | Finish times round up, rest-of-month projection, day and night split on every screen and the report |
 | 7 | Simpler calendar: day and night split moved out of the day boxes (still in week details) |
+| 8 | Press and hold (or hover) a calendar day to see its pay; tap opens a mark menu |
+| 9 | Full weeks of leave stand alone; projection uses your average shift length |

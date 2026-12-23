@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tachograph Pay Estimator</title>
 <meta name="theme-color" content="#1b1036">
-<link rel="stylesheet" href="theme.css?v=9">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="theme.css?v=11">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <h1>Tachograph Pay Estimator</h1>
@@ -33,7 +33,7 @@
     <div id="calView" class="card" hidden>
     <table class="cal"><thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead><tbody id="cal"></tbody></table>
     <p><small><span class="key met">Green</span> a full shift or more. <span class="key under">Yellow</span> under. <span class="key projected">Purple</span> projected.
-    Hours are after the break. A night shift shows on the day it started.<br><b>Tap a day</b> to mark it.</small></p>
+    Hours are after the break. A night shift shows on the day it started.<br><b>Tap a day</b> to mark it. <b>Hold</b> (or hover) to see its pay.</small></p>
     <div id="calWeeks"></div>
     </div>
   </div>
@@ -78,15 +78,18 @@
   <p>This removes all saved card history and every marked day. Your payslip log is kept. It can't be undone.</p>
   <div class="tabs"><button id="clearNo">Cancel</button><button id="clearYes" class="danger" disabled>Wait 3s</button></div></dialog>
 
+<div id="dayPop" role="tooltip" hidden></div>
+<dialog id="dayDlg"><h2 id="dayTitle"></h2><div id="dayChoices"></div><form method="dialog"><button>Cancel</button></form></dialog>
+
 <nav class="dock">
   <label class="file">Open card file<input type="file" id="pick"></label>
   <div class="tabs"><button id="tabPay" aria-current="true">Pay</button><button id="tabSet">Settings</button></div>
 </nav>
 
-<script src="reader.js?v=9"></script>
-<script src="pay.js?v=9"></script>
-<script src="history.js?v=9"></script>
-<script src="project.js?v=9"></script>
+<script src="reader.js?v=11"></script>
+<script src="pay.js?v=11"></script>
+<script src="history.js?v=11"></script>
+<script src="project.js?v=11"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
@@ -156,7 +159,9 @@ function renderPay() {
     $("variance").textContent = g === "" ? "" : "Payslip minus expected: " + gbp(Number(g) - r.expected);
     renderWeeks(m, Pay.weeks(shifts, paidLeave, cfg()));
     renderExtras(m, r, actual, actualShifts, soFarLeave);
-    $("pattern").textContent = guessed ? "Purple days are guesses at " + cfg().settings.standard_hours + " hours, based on a pattern repeating every " + projection.cycle + " days. Tap a day to correct it." : "";
+    $("pattern").textContent = guessed ? "Purple days are guesses at " + projection.length.hours.toFixed(2) + " paid hours each, " + (projection.length.count
+      ? "your average over " + projection.length.count + " shifts from " + projection.length.from
+      : "the standard shift") + ". The pattern repeats every " + projection.cycle + " days. Tap a day to correct it." : "";
     renderCalendar(m, r.shifts);
     const notes = [];
     if (paidLeave.some(l => l.date.startsWith(m) && !l.amount)) notes.push("Some marked days have no pay amount yet.");
@@ -172,22 +177,29 @@ function renderPay() {
 const dm = d => d.slice(8) + "/" + d.slice(5, 7);
 const dayName = d => new Intl.DateTimeFormat("en-GB", {weekday: "short", timeZone: "UTC"}).format(new Date(d + "T12:00Z"));
 
+// The choices for a day, and the one it has now. Used by the list menus and the calendar.
+function markTypes(date) {
+  const types = ["Holiday", "Sick", "Bank holiday", "Overtime shift"];
+  if ((projection.from && date >= projection.from) || plans[date]) types.unshift("Day off", "Work day");
+  return types;
+}
+function markOf(date) {
+  const off = leave.find(l => l.date === date);
+  return otDays.includes(date) ? "Overtime shift" : off ? off.type : plans[date] ? (plans[date] === "off" ? "Day off" : "Work day") : "";
+}
 function picker(date) {
-  const pick = el("select"), off = leave.find(l => l.date === date);
+  const pick = el("select");
   pick.setAttribute("aria-label", "Mark " + date);
   pick.add(new Option("Normal", ""));
-  const future = projection.from && date >= projection.from;
-  const types = ["Holiday", "Sick", "Bank holiday", "Overtime shift"];
-  if (future || plans[date]) types.unshift("Day off", "Work day");
-  for (const type of types) pick.add(new Option(type, type));
-  pick.value = otDays.includes(date) ? "Overtime shift" : off ? off.type : plans[date] ? (plans[date] === "off" ? "Day off" : "Work day") : "";
+  for (const type of markTypes(date)) pick.add(new Option(type, type));
+  pick.value = markOf(date);
   pick.onchange = () => markDay(date, pick.value);
   return pick;
 }
 
 function weekButton(w) {
   const target = w.target, diff = w.counted - target;
-  const text = !w.shifts.length ? "no shifts" : diff > 0 ? diff.toFixed(2) + "h over " + target : diff < 0 ? (-diff).toFixed(2) + "h under " + target : "Exactly " + target + "h";
+  const text = !w.shifts.length ? (w.leaveDays || w.leavePay ? "on leave" : "no shifts") : diff > 0 ? diff.toFixed(2) + "h over " + target : diff < 0 ? (-diff).toFixed(2) + "h under " + target : "Exactly " + target + "h";
   const b = el("button", "Week " + dm(w.first) + " to " + dm(w.last));
   b.className = "week " + (diff >= 0 ? "met" : "under");
   const guess = w.shifts.some(x => x.projected) ? " · includes guesses" : "";
@@ -241,6 +253,8 @@ function renderCalendar(m, shifts) {
   const days = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
   const blank = (first.getUTCDay() + 6) % 7;   // weeks start on Monday
   body.textContent = "";
+  hideDayPop();
+  const paid = pricedLeave();
   let tr;
   for (let i = 0; i < Math.ceil((blank + days) / 7) * 7; i++) {
     if (i % 7 === 0) tr = body.insertRow();
@@ -258,7 +272,7 @@ function renderCalendar(m, shifts) {
     if (off) td.append(el("small", off.type === "Bank holiday" ? "Bank" : off.type));
     if (ot) td.append(el("small", "OT shift"));
     if ((off || ot) && !found.length) td.classList.add("marked");
-    td.append(picker(date));
+    dayEvents(td, date, found, paid.find(l => l.date === date));
   }
 }
 for (const [button, view] of [["vList", "listView"], ["vCal", "calView"]]) $(button).onclick = () => {
@@ -337,13 +351,15 @@ const RATE_NAMES = {weekday_day: "Weekday day", weekday_night: "Weekday night", 
 const RULES = {standard_hours: "Standard hours per shift", guarantee: "Short shifts paid as standard",
   break_minutes: "Unpaid break (minutes)", break_mode: "Break taken from", daily_rest_hours: "Rest that ends a shift (h)",
   weekly_rest_hours: "Rest that ends a week (h)", night_start: "Night rate starts (hour)", night_end: "Night rate ends (hour)",
-  end_snap_mode: "Round finish times", projection: "Project rest of month", ot_mode: "Overtime counted", weekly_hours: "Weekly hours before overtime", week_mode: "Pay week", snap_mode: "Round start times", topup_band: "Short-shift top-up rate",
+  end_snap_mode: "Round finish times", projection: "Project rest of month", projection_average: "Projected shift length",
+  full_week_leave_days: "Leave days in a row that make their own week", ot_mode: "Overtime counted", weekly_hours: "Weekly hours before overtime", week_mode: "Pay week", snap_mode: "Round start times", topup_band: "Short-shift top-up rate",
   reduce_holiday: "Holiday lowers weekly hours", reduce_bank: "Bank holiday lowers weekly hours", reduce_sick: "Sick day lowers weekly hours",
   holiday_pay: "Holiday pay per day (£)", sick_pay: "Sick pay per day (£)", bank_pay: "Bank holiday pay per day (£)"};
 const CHOICES = {break_mode: {day_first: "Day-rate time first", earliest: "Start of shift", actual_rest: "Recorded rest"},
   snap_mode: {nearest: "To nearest 15", floor: "Down", ceil: "Up"},
   topup_band: {shift: "Same as most of shift", day: "Day rate", night: "Night rate"},
   guarantee: {true: "Yes", false: "No"}, projection: {true: "Yes", false: "No"},
+  projection_average: {true: "Your average", false: "Standard hours"},
   end_snap_mode: {ceil: "Up", nearest: "To nearest 15", floor: "Down"},
   reduce_holiday: {true: "Yes", false: "No"}, reduce_bank: {true: "Yes", false: "No"}, reduce_sick: {true: "Yes", false: "No"},
   ot_mode: {weekly: "After weekly hours", daily: "Per shift, pooled"},
@@ -381,7 +397,7 @@ function renderSettings() {
   }));
   $("rules").replaceChildren(...Object.entries(RULES).map(([k, name]) =>
     field(name, String(c.settings[k]), mine.settings[k] !== undefined, CHOICES[k], v => {
-      const value = k === "guarantee" || k === "projection" || k.startsWith("reduce_") ? v === "true" : CHOICES[k] ? v : Number(v);
+      const value = k === "guarantee" || k === "projection" || k === "projection_average" || k.startsWith("reduce_") ? v === "true" : CHOICES[k] ? v : Number(v);
       if (v === "" || value === shared.settings[k]) delete mine.settings[k]; else mine.settings[k] = value;
     })));
 }
@@ -410,6 +426,7 @@ for (const [tab, section] of [["tabPay", "pay"], ["tabSet", "set"]]) $(tab).oncl
 };
 
 </script>
-<script src="extras.js?v=9"></script>
+<script src="calendar.js?v=11"></script>
+<script src="extras.js?v=11"></script>
 </body>
 </html>

@@ -66,7 +66,7 @@ td, th { padding: 6px 3px; border-bottom: 1px solid var(--glass-edge); }
 .cal td:empty { border-color: transparent; }
 .cal td.marked { background: var(--marked-bg); }
 .cal td small { display: block; color: inherit; font-size: 0.8em; line-height: 1.2; }
-.cal select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.cal td:not(:empty) { cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .key { padding: 1px 8px; border-radius: var(--radius-small); }
 
 dialog { background: var(--glass-strong); color: var(--text); width: min(92vw, var(--width)); padding: var(--gap); text-align: center; }
@@ -81,3 +81,12 @@ h2 { font-size: 1.15em; margin: 0 0 8px; }
 .day.projected { background: var(--projected-bg); color: var(--projected-text); border-radius: var(--radius-small); margin: 6px 0; }
 .day.projected .soft { color: inherit; }
 .day.projected select { background: var(--bg-top); }
+
+/* Day pay pop-up and mark menu */
+#dayPop {
+  position: fixed; z-index: 20; pointer-events: none; width: max-content; max-width: min(19rem, calc(100vw - 16px));
+  padding: 10px 14px; background: var(--bg-top); border: 1px solid var(--cyan); border-radius: var(--radius-small);
+  box-shadow: var(--shadow); font-size: 0.9em;
+}
+#dayChoices { display: grid; gap: 8px; margin-bottom: 12px; }
+#dayChoices button[aria-pressed=true] { background: var(--purple); color: var(--on-accent); font-weight: 700; }

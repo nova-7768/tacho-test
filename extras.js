@@ -1,6 +1,6 @@
 // Backup and restore, payslip log, query report, download reminder and startup.
 // Shares the page's variables: shared, mine, leave, otDays, saved, payslips.
-const APP_VERSION = "7";
+const APP_VERSION = "9";
 const REMINDER_DAYS = 28;
 const ukDate = d => d.split("-").reverse().join("/");
 

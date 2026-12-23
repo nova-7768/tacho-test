@@ -37,6 +37,23 @@
     return best;
   }
 
+  // Length of a projected shift: the average recorded this month, so long and short days balance out.
+  // Early in the month (under 4 shifts) last month is included. Never below the standard day.
+  function typicalHours(periods, cfg, otDates, month) {
+    const s = cfg.settings, plain = {hours: s.standard_hours, count: 0, from: "standard"};
+    if (!(s.projection_average ?? true)) return plain;
+    const list = Pay.calculate(periods, cfg, [], otDates).filter(x => !x.otShift);
+    let used = list.filter(x => x.month === month), from = "this month";
+    if (used.length < 4) {
+      const before = Pay.previousMonth(month);
+      used = list.filter(x => x.month === month || x.month === before);
+      from = "this month and last";
+    }
+    if (!used.length) return plain;
+    const mean = used.reduce((n, x) => n + x.hours, 0) / used.length;
+    return {hours: Math.max(s.standard_hours, Math.round(mean * 4) / 4), count: used.length, from};
+  }
+
   // plans = {date: "off" | "work"} chosen by the user for days not yet on the card.
   function build(periods, cfg, leave, otDates, plans, today) {
     const none = {periods: [], dates: new Set(), from: null, cycle: null};
@@ -54,7 +71,8 @@
     const first = Math.max(num(Pay.localDate(periods[0].start)), historyEnd - 55);
     const cycle = findCycle(worked, first, historyEnd, away);
 
-    const out = {periods: [], dates: new Set(), from: str(from), cycle};
+    const length = typicalHours(periods, cfg, otDates, month);
+    const out = {periods: [], dates: new Set(), from: str(from), cycle, length};
     let previousEnd = lastShift.rawEnd;
     for (let d = from; str(d).slice(0, 7) === month; d++) {
       const date = str(d), plan = plans[date], votes = [];
@@ -67,7 +85,7 @@
       const times = hits.length ? hits.map(v => worked.get(v)) : [...worked.values()].slice(-10);
       const start = fromLocal(date, typical(times));
       if (start - previousEnd < s.daily_rest_hours * 3600000) continue;
-      const end = start + (s.standard_hours * 60 + s.break_minutes) * MIN;
+      const end = start + (length.hours * 60 + s.break_minutes) * MIN;
       out.periods.push({start, end, kind: "Work", manual: false, open: false});
       out.dates.add(date);
       previousEnd = end;
