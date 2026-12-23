@@ -1,6 +1,6 @@
 // Offline use: try the network first, fall back to the last saved copy.
 const CACHE = "tacho-pay-files";
-const FILES = ["./", "index.html", "theme.css", "style.css", "reader.js", "pay.js", "history.js", "project.js", "calendar.js", "extras.js", "defaults.json"];
+const FILES = ["./", "index.html", "theme.css", "style.css", "reader.js", "pay.js", "history.js", "project.js", "calendar.js", "extras.js", "report.js", "defaults.json"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE)

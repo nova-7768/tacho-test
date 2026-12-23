@@ -1,4 +1,4 @@
-# Code overview (version 9)
+# Code overview (version 10)
 
 A static web app: no server, no build step, no third-party libraries.
 
@@ -11,7 +11,8 @@ A static web app: no server, no build step, no third-party libraries.
 | `pay.js` | All pay rules. No screen or storage code, so it can be tested on its own |
 | `project.js` | Guesses the rest of the month: finds the repeating cycle, typical start time, and adds shifts of the recent average length |
 | `calendar.js` | Calendar days: hold or hover for that day's pay, tap for the mark menu |
-| `extras.js` | Backup and restore, payslip log, query report, reminder, version number, startup |
+| `extras.js` | Backup and restore, payslip log, reminder, version number, startup |
+| `report.js` | Query report: a small PDF writer and the weekly layout |
 | `sw.js` | Offline use: network first, saved copy if there is no signal |
 | `defaults.json` | Shared pay rates (by start date) and rules |
 | `theme.css` | Colours, blur, corners, shadows and sizes. Edit this to restyle |
@@ -50,8 +51,9 @@ Shifts and pay are never stored. They are recalculated from activity each time, 
 | 2 | Rate sheet figures, weekly overtime, calendar |
 | 3 | Day menus, overtime shifts, week summaries, new look |
 | 4 | Stored history, leave lowers weekly hours, clear cache |
-| 5 | Backup and restore, payslip log, query report, reminder, offline use, guides |
+| 5 | Backup and restore, payslip log, reminder, offline use, guides |
 | 6 | Finish times round up, rest-of-month projection, day and night split on every screen and the report |
 | 7 | Simpler calendar: day and night split moved out of the day boxes (still in week details) |
 | 8 | Press and hold (or hover) a calendar day to see its pay; tap opens a mark menu |
 | 9 | Full weeks of leave stand alone; projection uses your average shift length |
+| 10 | Query report is a colour-coded PDF with weekly breakdowns |

@@ -1,6 +1,6 @@
-// Backup and restore, payslip log, query report, download reminder and startup.
+// Backup and restore, payslip log, download reminder and startup.
 // Shares the page's variables: shared, mine, leave, otDays, saved, payslips.
-const APP_VERSION = "9";
+const APP_VERSION = "10";
 const REMINDER_DAYS = 28;
 const ukDate = d => d.split("-").reverse().join("/");
 
@@ -107,61 +107,6 @@ function renderExtras(month, result, actual, shifts, leaveSoFar) {
   }
   renderLog();
 }
-
-/* ---------- Query report ---------- */
-function buildReport() {
-  const {month, actual: result, shifts, leave: marked} = current;
-  const doc = document.implementation.createHTMLDocument("Pay query " + month);
-  const add = (parent, tag, text) => { const e = doc.createElement(tag); if (text !== undefined) e.textContent = text; parent.append(e); return e; };
-  const table = (head, rows) => {
-    const t = add(doc.body, "table"), tr = add(t, "tr");
-    for (const h of head) add(tr, "th", h);
-    for (const cells of rows) { const r = add(t, "tr"); for (const c of cells) add(r, "td", String(c)); }
-  };
-  add(doc.head, "meta").setAttribute("charset", "utf-8");
-  add(doc.head, "style", "body{font:12px system-ui,sans-serif;margin:16px;color:#111}table{border-collapse:collapse;width:100%;margin-bottom:16px}" +
-    "td,th{border:1px solid #999;padding:3px 5px;text-align:left}h1{font-size:18px}h2{font-size:14px}");
-  const when = t => ukDate(Pay.localDate(t)).slice(0, 5) + " " + clock.format(t);
-  add(doc.body, "h1", "Pay query: " + month.slice(5) + "/" + month.slice(0, 4));
-  add(doc.body, "p", "Unofficial estimate from driver card records. Made " + ukDate(Pay.localDate(Date.now())) + ". Amounts are before tax.");
-  const logged = payslips[month];
-  const prev = Pay.previousMonth(month);
-  table(["Item", "Hours", "Amount"], [
-    ...["basic_day", "basic_night"].map(k => [BAND_NAMES[k], result.split[k].h.toFixed(2), gbp(result.split[k].p)]),
-    ...["ot_day", "ot_night"].map(k => [BAND_NAMES[k] + " (worked " + prev + ")", result.broughtSplit[k].h.toFixed(2), gbp(result.broughtSplit[k].p)]),
-        ["Leave", "", gbp(result.leave)], ["Estimated gross (card records only)", "", gbp(result.expected)],
-    ...(logged ? [["Payslip gross", "", gbp(logged.gross)], ["Payslip minus estimate", "", gbp(logged.gross - result.expected)]] : [])]);
-  add(doc.body, "p", "Day rate " + String(cfg().settings.night_end).padStart(2, "0") + ":00 to " + cfg().settings.night_start + ":00, night rate otherwise.");
-
-  for (const [title, m] of [["Shifts this month", month], ["Previous month (its overtime is paid this month)", Pay.previousMonth(month)]]) {
-    add(doc.body, "h2", title);
-    const list = shifts.filter(x => x.month === m);
-    if (!list.length) { add(doc.body, "p", "No shifts stored."); continue; }
-    const cell = (x, k) => x.noRates ? "no rate" : x.split[k].h
-      ? x.split[k].h.toFixed(2) + " h × £" + x.split[k].rate.toFixed(2) + " = £" + x.split[k].p.toFixed(2) : "";
-    table(["Recorded", "Paid as", "Week type", "Paid h", ...Object.values(BAND_NAMES), "Note"], list.map(x => [
-      when(x.rawStart) + " to " + when(x.rawEnd), clock.format(x.start) + " to " + clock.format(x.end),
-      x.dayType === "weekend" ? "Weekend" : "Weekday", x.hours.toFixed(2),
-      ...Object.keys(BAND_NAMES).map(k => cell(x, k)),
-      [x.toppedUp ? "Includes " + x.toppedUp.toFixed(2) + " h top-up" : "", x.otShift ? "Overtime shift" : "",
-        x.borderline ? "Near rounding point" : ""].filter(Boolean).join(", ")]));
-  }
-  const days = marked.filter(l => l.date.startsWith(month));
-  if (days.length) { add(doc.body, "h2", "Leave"); table(["Date", "Type", "Pay"], days.map(l => [ukDate(l.date), l.type, gbp(l.amount)])); }
-
-  const c = cfg();
-  add(doc.body, "h2", "Rates used (£ per hour)");
-  const froms = Object.keys(c.rates).sort();
-  table(["Rate", ...froms.map(f => "From " + ukDate(f))],
-    Object.entries(RATE_NAMES).map(([k, name]) => [name, ...froms.map(f => c.rates[f][k] ?? "")]));
-  add(doc.body, "h2", "Rules used");
-  table(["Rule", "Value"], Object.entries(RULES).map(([k, name]) => [name, CHOICES[k]?.[c.settings[k]] ?? c.settings[k]]));
-  return "<!doctype html>" + doc.documentElement.outerHTML;
-}
-
-$("report").onclick = () => {
-  if (current) download("pay-query-" + current.month + ".html", buildReport(), "text/html");
-};
 
 /* ---------- Download reminder ---------- */
 function renderReminder() {
