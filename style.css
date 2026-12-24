@@ -90,3 +90,26 @@ h2 { font-size: 1.15em; margin: 0 0 8px; }
 }
 #dayChoices { display: grid; gap: 8px; margin-bottom: 12px; }
 #dayChoices button[aria-pressed=true] { background: var(--purple); color: var(--on-accent); font-weight: 700; }
+
+/* Query report: a white sheet on screen, and the only thing on the page when printed. */
+body.reporting > :not(#reportView) { display: none !important; }
+body.reporting { padding-bottom: 16px; }
+#reportBody { background: #fff; color: #141419; border-radius: var(--radius-small); padding: 10px; text-align: left; font-size: 0.85em; }
+#reportBody h2, #reportBody h3 { color: #4c2882; margin: 10px 0 6px; }
+#reportBody h3 { font-size: 1.05em; }
+#reportBody p { margin: 4px 0; }
+#reportBody .scroll { overflow-x: auto; margin: 6px 0; }
+#reportBody td, #reportBody th { border-bottom: 1px solid #cdc8da; padding: 3px 5px; vertical-align: top; white-space: pre-line; }
+#reportBody th { background: #eeeaf8; }
+#reportBody table.wide { min-width: 46rem; }
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  html, body, body.reporting { background: #fff; max-width: none; min-height: 0; padding: 0; margin: 0; }
+  body::before, #reportView .bar { display: none !important; }
+  #reportBody { padding: 0; border-radius: 0; font-size: 8pt; }
+  #reportBody .scroll { overflow: visible; }
+  #reportBody table.wide { min-width: 0; }
+  #reportBody tr { break-inside: avoid; }
+  #reportBody h3 { break-after: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
