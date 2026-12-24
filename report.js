@@ -1,4 +1,4 @@
-// Query report as a PDF, written directly (no libraries). Shares the page's variables and helpers.
+// Query report: shown in the app, and as a PDF written directly (no libraries). Shares the page's variables and helpers.
 
 // A very small PDF writer: A4 landscape, Helvetica, coloured text and table lines.
 function pdfDoc() {
@@ -105,10 +105,9 @@ const GREEN = [21, 115, 60], RED = [180, 30, 40], INK = [20, 20, 25];
 const against = (hours, target) => hours > target ? GREEN : hours < target ? RED : INK;
 
 // Card records only: no projected shifts.
-function buildReport() {
+function buildReport(pdf = pdfDoc()) {
   const {month, actual: result, shifts, leave: marked} = current;
   const c = cfg(), std = c.settings.standard_hours, prev = Pay.previousMonth(month);
-  const pdf = pdfDoc();
   const monthName = m => m.slice(5) + "/" + m.slice(0, 4);
   const heading = t => { if (!pdf.room(60)) pdf.page(); pdf.space(6); pdf.text(t, {size: 12, bold: true, colour: [76, 40, 130], after: 6}); };
 
@@ -175,6 +174,63 @@ function buildReport() {
   return pdf.bytes("Pay query " + monthName(month) + ". Unofficial estimate.");
 }
 
-$("report").onclick = () => {
+// The same report as page elements, so it can be read in the app and saved with the browser's own print or PDF option.
+// It has the same methods as pdfDoc; the page-layout ones have nothing to do here.
+function htmlDoc() {
+  const root = el("div");
+  const css = c => "rgb(" + c.join(",") + ")";
+  return {
+    inner: 0, room: () => true, page: () => {}, space: () => {}, row: () => 0,
+    text(t, {size = 9, bold = false, colour} = {}) {
+      const p = el(size >= 17 ? "h2" : size >= 10 ? "h3" : "p", t);
+      if (bold) p.style.fontWeight = "700";
+      if (colour) p.style.color = css(colour);
+      root.append(p);
+    },
+    table(widths, head, rows) {
+      const box = el("div"), table = el("table");
+      box.className = "scroll";
+      if (head.length > 4) table.className = "wide";
+      const add = (cells, tag) => {
+        const tr = el("tr");
+        for (const c of cells) {
+          const cell = c && typeof c === "object" ? c : {t: c};
+          const td = el(tag, String(cell.t ?? ""));
+          if (cell.bold) td.style.fontWeight = "700";
+          if (cell.colour) td.style.color = css(cell.colour);
+          tr.append(td);
+        }
+        table.append(tr);
+      };
+      add(head, "th");
+      for (const cells of rows) add(cells, "td");
+      box.append(table);
+      root.append(box);
+    },
+    bytes: () => root
+  };
+}
+
+function showReport() {
+  if (!current) return;
+  $("reportBody").replaceChildren(buildReport(htmlDoc()));
+  // Opened from a home screen icon there is no browser menu, and Firefox can't save files.
+  $("homeNote").hidden = !matchMedia("(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)").matches;
+  history.pushState({report: true}, "");   // so the phone's back button closes the report
+  document.body.classList.add("reporting");
+  $("reportView").hidden = false;
+  scrollTo(0, 0);
+}
+function closeReport() {
+  document.body.classList.remove("reporting");
+  $("reportView").hidden = true;
+  $("reportBody").textContent = "";
+}
+addEventListener("popstate", closeReport);
+
+$("report").onclick = showReport;
+$("reportClose").onclick = () => history.back();
+$("reportPrint").onclick = () => print();
+$("reportDownload").onclick = () => {
   if (current) download("pay-query-" + current.month + ".pdf", buildReport(), "application/pdf");
 };
