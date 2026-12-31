@@ -52,6 +52,7 @@ function openDayMenu(date) {
     return b;
   }));
   renderSheet(date);
+  renderQuery(date);
   $("dayDlg").showModal();
 }
 

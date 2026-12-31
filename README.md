@@ -45,6 +45,9 @@ The query report never includes guesses. Projection can be turned off in Setting
 ## How pay is worked out (default rules)
 - Every screen and the query report show day rate and night rate hours separately, for basic and overtime.
 - A 45 minute unpaid break comes off each shift. Start times are rounded to the nearest 15 minutes, finish times up to the next 15.
+- Pay weeks run Sunday to Saturday. Tick your **normal week** at first launch (change it in Settings). A shift outside it
+  shows **?**: choose swap (counts in the replaced day's week), extra shift or overtime shift.
+- **Tax year** shows gross pay since 23 August and a projection to 5 April.
 - Pay periods end on the 3rd Friday (you can change a month's **Cut-off date**). Basic is a weekly salary that includes
   holiday. Overtime is paid the following period at 1.5 × the night rate: weekend if you worked that Saturday.
   Use **Adjustments** for payslip corrections. This is a best guess from three payslips.

@@ -136,7 +136,7 @@
       const t = noon(l.date);
       if (blocks[l.date]) { (loose[blocks[l.date]] ??= []).push(l); continue; }   // a week of its own
       const gap = weeks.map(w => {
-        if (s.week_mode === "sunday") return sundayOf(w[0].date) === sundayOf(l.date) ? 0 : Infinity;
+        if (s.week_mode === "sunday") return sundayOf(w[0].anchor || w[0].date) === sundayOf(l.date) ? 0 : Infinity;
         const a = noon(w[0].date), b = noon(w.at(-1).date);
         return t < a ? a - t : t > b ? t - b : 0;
       });
@@ -164,8 +164,21 @@
     const weekly = s.ot_mode === "weekly";
     const shifts = buildShifts(periods, s).map(x => slotShift(x, periods, cfg)).filter(x => x.paid.length);
     for (const x of shifts) x.otShift = otDates.includes(x.date);
-    const weeks = [];
-    for (const sh of shifts) {
+    for (const x of shifts) {
+      x.anchor = s.swaps?.[x.date] || x.date;   // a swapped shift belongs where the day it replaced was
+      x.month = periodOf(x.anchor, s);
+      x.extra = !!s.extras?.includes(x.date);
+    }
+    let weeks = [];
+    if (s.week_mode === "sunday") {
+      const byWeek = new Map();
+      for (const x of shifts) {
+        const key = addDays(x.anchor, -new Date(x.anchor + "T12:00Z").getUTCDay());
+        if (!byWeek.has(key)) byWeek.set(key, []);
+        byWeek.get(key).push(x);
+      }
+      weeks = [...byWeek.values()];
+    } else for (const sh of shifts) {
       const week = weeks[weeks.length - 1];
       if (week && !newWeek(week[week.length - 1], sh, leaveDates, s)) week.push(sh); else weeks.push([sh]);
     }
@@ -243,11 +256,11 @@
     const s = cfg?.settings || {}, salary = cfg ? salaryFor(m, cfg) : {total: 0, count: 0};
     const mine = shifts.filter(x => x.month === m), before = shifts.filter(x => x.month === previousMonth(m));
     const sum = (list, key) => list.reduce((n, x) => n + Number(x[key] || 0), 0);
-    const standard = salary.total || sum(mine, "standardPay"), brought = sum(before, "overtimePay");
+    const standard = salary.total ? salary.total + sum(mine.filter(x => x.extra), "standardPay") : sum(mine, "standardPay"), brought = sum(before, "overtimePay");
     // Holiday is inside a salary, so marked days add nothing to it.
     const leavePay = salary.total ? 0 : sum(leave.filter(l => periodOf(l.date, s) === m), "amount");
     return {shifts: mine, split: addSplits(mine), broughtSplit: addSplits(before), standard: pennies(standard), brought: pennies(brought), leave: pennies(leavePay),
-      salary: salary.total, salaryWeeks: salary.count, adjust, expected: pennies(standard + brought + leavePay + adjust), carried: pennies(sum(mine, "overtimePay"))};
+      salary: salary.total, extraPay: pennies(salary.total ? sum(mine.filter(x => x.extra), "standardPay") : 0), salaryWeeks: salary.count, adjust, expected: pennies(standard + brought + leavePay + adjust), carried: pennies(sum(mine, "overtimePay"))};
   }
 
   // Pay weeks for display: the same grouping used for overtime, with marked leave attached.

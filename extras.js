@@ -1,6 +1,6 @@
 // Backup and restore, payslip log, download reminder and startup.
 // Shares the page's variables: shared, mine, leave, otDays, saved, payslips.
-const APP_VERSION = "0.15 BETA";
+const APP_VERSION = "0.16 BETA";
 const REMINDER_DAYS = 28;
 const ukDate = d => d.split("-").reverse().join("/");
 
@@ -28,7 +28,7 @@ async function download(name, data, type) {
 /* ---------- Backup and restore ---------- */
 function makeBackup() {
   return {app: "tachograph-pay-estimator", format: 1, made: new Date().toISOString(),
-    history: saved, leave, otDays, plans, payslips, mine, matches, silenced: [...silenced], adjust, cutoffs};
+    history: saved, leave, otDays, plans, payslips, mine, matches, silenced: [...silenced], adjust, cutoffs, week: normalWeek, swaps, extras};
 }
 
 // Throws unless the file looks like one of our backups.
@@ -52,7 +52,7 @@ function checkBackup(b) {
   if (!obj(b.mine) || !obj(b.mine.settings) || !obj(b.mine.rates)) bad();
   b.plans ??= {};   // backups made before version 6
   if (!obj(b.plans) || !Object.entries(b.plans).every(([d, v]) => date(d) && (v === "off" || v === "work"))) bad();
-  b.matches ??= {}; b.silenced ??= []; b.photos ??= {}; b.adjust ??= {}; b.cutoffs ??= {};   // older backups have none of these
+  b.matches ??= {}; b.silenced ??= []; b.photos ??= {}; b.adjust ??= {}; b.cutoffs ??= {}; b.week ??= []; b.swaps ??= {}; b.extras ??= [];   // older backups have none of these
   if (!obj(b.matches) || !Object.entries(b.matches).every(([d, v]) => date(d) && obj(v) && (v.state === "yes" || v.state === "no") && typeof v.times === "string")) bad();
   if (!Array.isArray(b.silenced) || !b.silenced.every(k => typeof k === "string")) bad();
   if (!obj(b.photos) || !Object.entries(b.photos).every(([d, v]) => date(d) && typeof v === "string" && /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v))) bad();
@@ -81,6 +81,7 @@ $("restore").onchange = async e => {
     for (const [key, value] of [["history", saved], ["leave", leave], ["otDays", otDays],
       ["payslips", payslips], ["plans", plans], ["mine2", mine]]) store.set(key, value);
     adjust = b.adjust; cutoffs = b.cutoffs; store.set("adjust", adjust); store.set("cutoffs", cutoffs);
+    normalWeek = b.week; swaps = b.swaps; extras = b.extras; store.set("week", normalWeek); saveKinds();
     matches = b.matches; silenced = new Set(b.silenced);
     store.set("matches", matches); store.set("silenced", b.silenced);
     for (const date of [...photoIndex.keys()]) await removePhoto(date);
@@ -170,6 +171,6 @@ if ("serviceWorker" in navigator) {
 }
 
 fetch("defaults.json").then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(d => {
-  try { shared = d; mine.settings ??= {}; mine.rates ??= {}; renderSettings(); showData(); renderLog(); }
+  try { shared = d; mine.settings ??= {}; mine.rates ??= {}; renderSettings(); showData(); renderLog(); if (!normalWeek.length) openWeekSetup(); }
   catch (e) { $("msg").textContent = "Something went wrong showing your data: " + e.message; }
 }, () => { $("msg").textContent = "Couldn't load defaults.json. Check it was uploaded."; $("pick").disabled = true; });
