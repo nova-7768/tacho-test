@@ -25,6 +25,16 @@ Add new downloads any time. Days already stored are not duplicated.
 - **Marking days:** choose Holiday, Sick, Bank holiday or Overtime shift. In the calendar, tap the day.
 - **A day's pay:** in the calendar, press and hold a day (or hover with a mouse). Let go to close it.
 
+## Timesheets
+Tap a calendar day (or **Timesheet** in the list) to add a photo. Drag a box round the sheet and save. Zoom in to
+check it's readable. Then mark it **Matches** or **Doesn't match** against the card times. The calendar shows 📷,
+✓, ✗, or ? if the card times changed after you checked.
+Photos are removed 90 days after their day, except days marked **Doesn't match**.
+
+## Warnings
+**Silence** hides a warning for the days or month it is about. A new one still appears. Settings can show them all again.
+You can also choose next month, to mark leave ahead.
+
 ## Projection
 Days of this month that aren't on your card yet are guessed from the pattern of the last 8 weeks. Each guessed shift uses your
 average paid hours so far this month (with last month added if there are fewer than 4 shifts), never less than 9.

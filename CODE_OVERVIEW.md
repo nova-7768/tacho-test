@@ -1,4 +1,4 @@
-# Code overview (version 12)
+# Code overview (version 13)
 
 A static web app: no server, no build step, no third-party libraries.
 
@@ -13,6 +13,8 @@ A static web app: no server, no build step, no third-party libraries.
 | `calendar.js` | Calendar days: hold or hover for that day's pay, tap for the mark menu |
 | `extras.js` | Backup and restore, payslip log, reminder, version number, startup |
 | `report.js` | Query report: one weekly layout, shown in the app or written as a PDF |
+| `photos.js` | Timesheet photos: crop, greyscale, compress, 90 day cleanup, match flag. Uses IndexedDB |
+| `notices.js` | Warnings that can be silenced |
 | `sw.js` | Offline use: network first, saved copy if there is no signal |
 | `defaults.json` | Shared pay rates (by start date) and rules |
 | `theme.css` | Colours, blur, corners, shadows and sizes. Edit this to restyle |
@@ -34,7 +36,7 @@ Shifts and pay are never stored. They are recalculated from activity each time, 
 5. `calculate`: prices basic, overtime, top-up and overtime shifts.
 
 ## Stored on the phone (browser local storage, prefix `tachopay.`)
-`history`, `leave`, `otDays`, `plans`, `payslips`, `mine2` (own rates and rules), `view`.
+`history`, `leave`, `otDays`, `plans`, `payslips`, `mine2` (own rates and rules), `view`, `matches`, `silenced`. Photos are in IndexedDB (`tachopay`).
 
 ## Things to know before changing code
 - Internal times are UTC. UK time is used to decide dates and day or night.
@@ -59,3 +61,4 @@ Shifts and pay are never stored. They are recalculated from activity each time, 
 | 10 | Query report is a colour-coded PDF with weekly breakdowns |
 | 11 | Files are saved through the offline worker, to avoid Firefox's blank page |
 | 12 | Query report opens inside the app, with print and PDF download |
+| 13 | Timesheet photos and match flag, silenceable warnings, next month view |

@@ -1,6 +1,6 @@
 // Backup and restore, payslip log, download reminder and startup.
 // Shares the page's variables: shared, mine, leave, otDays, saved, payslips.
-const APP_VERSION = "12";
+const APP_VERSION = "13";
 const REMINDER_DAYS = 28;
 const ukDate = d => d.split("-").reverse().join("/");
 
@@ -28,7 +28,7 @@ async function download(name, data, type) {
 /* ---------- Backup and restore ---------- */
 function makeBackup() {
   return {app: "tachograph-pay-estimator", format: 1, made: new Date().toISOString(),
-    history: saved, leave, otDays, plans, payslips, mine};
+    history: saved, leave, otDays, plans, payslips, mine, matches, silenced: [...silenced]};
 }
 
 // Throws unless the file looks like one of our backups.
@@ -52,11 +52,24 @@ function checkBackup(b) {
   if (!obj(b.mine) || !obj(b.mine.settings) || !obj(b.mine.rates)) bad();
   b.plans ??= {};   // backups made before version 6
   if (!obj(b.plans) || !Object.entries(b.plans).every(([d, v]) => date(d) && (v === "off" || v === "work"))) bad();
+  b.matches ??= {}; b.silenced ??= []; b.photos ??= {};   // older backups have none of these
+  if (!obj(b.matches) || !Object.entries(b.matches).every(([d, v]) => date(d) && obj(v) && (v.state === "yes" || v.state === "no") && typeof v.times === "string")) bad();
+  if (!Array.isArray(b.silenced) || !b.silenced.every(k => typeof k === "string")) bad();
+  if (!obj(b.photos) || !Object.entries(b.photos).every(([d, v]) => date(d) && typeof v === "string" && /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v))) bad();
   return b;
 }
 
-$("backup").onclick = () => download("tacho-pay-backup-" + Pay.localDate(Date.now()) + ".json",
-  JSON.stringify(makeBackup()), "application/json");
+const asText = blob => new Promise((ok, fail) => {
+  const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => fail(r.error); r.readAsDataURL(blob);
+});
+$("backup").onclick = async () => {
+  const backup = makeBackup();
+  backup.photos = {};
+  try {
+    for (const date of photoIndex.keys()) backup.photos[date] = await asText(await getPhoto(date));
+  } catch { $("msg").textContent = "Couldn't add the photos to the backup."; return; }
+  download("tacho-pay-backup-" + Pay.localDate(Date.now()) + ".json", JSON.stringify(backup), "application/json");
+};
 
 $("restore").onchange = async e => {
   const file = e.target.files[0];
@@ -67,7 +80,14 @@ $("restore").onchange = async e => {
     saved = b.history; leave = b.leave; otDays = b.otDays; payslips = b.payslips; plans = b.plans; mine = b.mine;
     for (const [key, value] of [["history", saved], ["leave", leave], ["otDays", otDays],
       ["payslips", payslips], ["plans", plans], ["mine2", mine]]) store.set(key, value);
-    renderSettings(); $("month").replaceChildren(); showData(); renderLog();
+    matches = b.matches; silenced = new Set(b.silenced);
+    store.set("matches", matches); store.set("silenced", b.silenced);
+    for (const date of [...photoIndex.keys()]) await removePhoto(date);
+    for (const [date, text] of Object.entries(b.photos)) {
+      const [head, data] = text.split(",");
+      await putPhoto(date, new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))], {type: head.slice(5, head.indexOf(";"))}));
+    }
+    renderPhotoInfo(); renderSettings(); $("month").replaceChildren(); showData(); renderLog();
     $("tabPay").click();
     $("msg").textContent = "Backup restored.";
   } catch (err) {
@@ -124,9 +144,13 @@ function renderExtras(month, result, actual, shifts, leaveSoFar) {
 /* ---------- Download reminder ---------- */
 function renderReminder() {
   const days = saved ? Math.floor((Date.now() - saved.end) / 86400000) : 0;
-  $("reminder").textContent = days > REMINDER_DAYS
-    ? "Your newest card record is " + days + " days old. Download your card and open the file here." : "";
+  showNotices(days > REMINDER_DAYS ? [{keys: ["reminder:" + saved.end],
+    text: "Your newest card record is " + days + " days old. Download your card and open the file here."}] : [], "reminder");
 }
+$("unsilence").onclick = () => {
+  silenced = new Set(); store.set("silenced", []);
+  renderReminder(); renderPay(); $("tabPay").click();
+};
 
 /* ---------- Startup ---------- */
 $("versionNo").textContent = "Version " + APP_VERSION;
