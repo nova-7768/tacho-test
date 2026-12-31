@@ -15,9 +15,10 @@ Your card file and everything you enter stay on your phone. Nothing is uploaded.
 Add new downloads any time. Days already stored are not duplicated.
 
 ## Pay tab
+- **Front page:** the gross total, with **Monthly summary** for the breakdown and your payslip figures.
 - **Pay month:** basic pay for that month, plus overtime from the month before, plus leave. All before tax.
 - **Payslip gross:** type your payslip figure to see the difference. It is saved in the **payslip log**.
-- **View query report:** shows a report for payroll, broken down by week, with the rates and rules used. Hours over
+- **Query report:** shows a report for payroll, broken down by week, with the rates and rules used. Hours over
   the target are green, under are red, and exactly on it are black. Save it with **Download PDF**, or through your
   browser menu (**Share**, then **Save as PDF**). Use a browser tab for this: saving may not work from a home screen icon.
 - **List / Calendar:** green days are a full shift or more, yellow are under. A night shift shows on the day it started.

@@ -5,41 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tachograph Pay Estimator</title>
 <meta name="theme-color" content="#1b1036">
-<link rel="stylesheet" href="theme.css?v=18">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="theme.css?v=19">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
 <h1>Tachograph Pay Estimator</h1>
 <div id="update" role="status"></div>
 <div id="reminder" role="status"></div>
 <p id="msg" role="status"></p>
-<div id="notices" role="status"></div>
 
 <section id="pay">
   <p class="soft" id="hint">Tap <b>Open card file</b> below. Your file stays on this phone.</p>
   <div id="out" hidden>
-    <div class="card">
-    <label>Pay month <select id="month"></select></label>
-    <p><small id="stored"></small></p>
-    <p><small id="pattern"></small></p>
-    <table><tbody id="summary"></tbody></table>
-    <p><small id="period"></small></p>
-    <p id="queries"></p>
-    <label>Cut-off date <input type="date" id="cutoff"></label>
-    <label>Adjustments £ <input type="number" step="0.01" id="adjust"></label>
-    <label>Payslip salary £ <input type="number" step="0.01" inputmode="decimal" id="slipSalary"></label>
-    <label>Payslip overtime £ <input type="number" step="0.01" id="slipOt"></label>
-    <label>Payslip gross £ <input type="number" step="0.01" inputmode="decimal" id="gross"></label>
+    <div class="card" id="payBox">
+    <p id="headLabel">Expected gross</p>
+    <p id="headline"></p>
     <p id="variance"></p>
-    <button id="report">View query report</button>
+    <p id="queries"></p>
+    <div class="tabs"><button id="openSummary">Monthly summary</button><button id="report">Query report</button></div>
+    <label>Pay month <select id="month"></select></label>
+    </div>
+    <div id="calView" class="card" hidden>
+    <table class="cal"><thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead><tbody id="cal"></tbody></table>
     </div>
     <div class="tabs"><button id="vCal">Calendar</button><button id="vList" aria-current="true">List</button></div>
+    <div id="notices" role="status"></div>
     <div id="listView" class="card">
     <div id="list"></div>
     <p><small>* close to a rounding point. † topped up to a standard shift. Overtime is paid the following month.</small></p>
     </div>
-    <div id="calView" class="card" hidden>
-    <table class="cal"><thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead><tbody id="cal"></tbody></table>
+    <div id="calMore" class="card" hidden>
     <p><small><span class="key met">Green</span> a full shift or more. <span class="key under">Yellow</span> under. <span class="key projected">Purple</span> projected.
     Hours are after the break. A night shift shows on the day it started.<br><b>Tap a day</b> to mark it. <b>Hold</b> (or hover) to see its pay.</small></p>
     <div id="calWeeks"></div>
@@ -99,6 +94,19 @@
 
 <footer class="soft">Unofficial personal tool. Not made or endorsed by any employer. Check figures against your payslip. <span id="versionNo"></span></footer>
 
+<dialog id="monthDlg"><h2 id="monthTitle" tabindex="-1" autofocus>Monthly summary</h2>
+  <p><small id="period"></small></p>
+  <table><tbody id="summary"></tbody></table>
+  <p><small id="pattern"></small></p>
+  <h3>Your payslip</h3>
+  <label>Salary £ <input type="number" step="0.01" inputmode="decimal" id="slipSalary"></label>
+  <label>Overtime £ <input type="number" step="0.01" inputmode="decimal" id="slipOt"></label>
+  <label>Gross £ <input type="number" step="0.01" inputmode="decimal" id="gross"></label>
+  <label>Adjustments £ <input type="number" step="0.01" id="adjust"></label>
+  <label>Cut-off date <input type="date" id="cutoff"></label>
+  <p><small id="stored"></small></p>
+  <form method="dialog"><button>Close</button></form></dialog>
+
 <dialog id="weekDlg"><h2 id="weekTitle"></h2><table><tbody id="weekBody"></tbody></table><p><small id="weekNote"></small></p><form method="dialog"><button>Close</button></form></dialog>
 
 <dialog id="clearDlg"><h2>Clear stored data?</h2>
@@ -118,10 +126,10 @@
   <div class="tabs"><button id="tabPay" aria-current="true">Pay</button><button id="tabSet">Settings</button></div>
 </nav>
 
-<script src="reader.js?v=18"></script>
-<script src="pay.js?v=18"></script>
-<script src="history.js?v=18"></script>
-<script src="project.js?v=18"></script>
+<script src="reader.js?v=19"></script>
+<script src="pay.js?v=19"></script>
+<script src="history.js?v=19"></script>
+<script src="project.js?v=19"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
@@ -154,6 +162,7 @@ const clock = new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/London", hour:
 
 const hp = x => x.h.toFixed(2) + "h · " + gbp(x.p);
 const BAND_NAMES = {basic_day: "Basic, day rate", basic_night: "Basic, night rate", ot_day: "Overtime, day rate", ot_night: "Overtime, night rate"};
+const bothOt = s => ({h: s.ot_day.h + s.ot_night.h, p: s.ot_day.p + s.ot_night.p});
 function row(body, cells) { const tr = body.insertRow(); for (const c of cells) tr.insertCell().textContent = c; return tr; }
 
 function renderPay() {
@@ -186,8 +195,7 @@ function renderPay() {
       row($("summary"), ["Basic, day rate", hp(r.split.basic_day)]);
       row($("summary"), ["Basic, night rate", hp(r.split.basic_night)]);
     }
-    row($("summary"), ["Overtime from " + Pay.previousMonth(m) + ", day rate", hp(r.broughtSplit.ot_day)]);
-    row($("summary"), ["Overtime from " + Pay.previousMonth(m) + ", night rate", hp(r.broughtSplit.ot_night)]);
+    row($("summary"), ["Overtime from " + Pay.previousMonth(m), hp(bothOt(r.broughtSplit))]);
     if (!r.salary) row($("summary"), ["Leave", gbp(r.leave)]);
     if (r.extraPay) row($("summary"), ["Extra shifts, basic (unconfirmed)", gbp(r.extraPay)]);
     if (r.adjust) row($("summary"), ["Adjustments", gbp(r.adjust)]);
@@ -202,11 +210,13 @@ function renderPay() {
     }
     row($("summary"), [guessed ? "Projected gross" : "Expected gross", gbp(r.expected)]).className = "total";
     if (guessed) row($("summary"), ["Of which from your card so far", gbp(actual.expected)]);
-    row($("summary"), ["Carried to next month: day overtime", hp(r.split.ot_day)]);
-    row($("summary"), ["Carried to next month: night overtime", hp(r.split.ot_night)]);
+    row($("summary"), ["Carried to next month", hp(bothOt(r.split))]);
     if (document.activeElement !== $("gross")) $("gross").value = payslips[m]?.gross ?? "";
     const g = $("gross").value;
     $("variance").textContent = g === "" ? "" : "Payslip minus expected: " + gbp(Number(g) - r.expected);
+    if (g !== "") row($("summary"), ["Gross: payslip minus expected", gbp(Number(g) - r.expected)]);
+    $("headLabel").textContent = (guessed ? "Projected gross" : "Expected gross");
+    $("headline").textContent = gbp(r.expected);
     renderWeeks(m, Pay.weeks(shifts, paidLeave, cfg()));
     renderExtras(m, r, actual, actualShifts, soFarLeave);
     renderQueryCount(m);
@@ -335,7 +345,7 @@ function renderCalendar(m, shifts) {
   }
 }
 for (const [button, view] of [["vList", "listView"], ["vCal", "calView"]]) $(button).onclick = () => {
-  $("listView").hidden = view !== "listView"; $("calView").hidden = view !== "calView";
+  $("listView").hidden = view !== "listView"; $("calView").hidden = view !== "calView"; $("calMore").hidden = view !== "calView";
   $("vList").setAttribute("aria-current", view === "listView"); $("vCal").setAttribute("aria-current", view === "calView");
   store.set("view", button);
 };
@@ -392,6 +402,7 @@ $("clear").onclick = () => {
   }, 1000);
   $("clearDlg").showModal();
 };
+$("openSummary").onclick = () => { $("monthTitle").textContent = "Summary, " + $("month").value; $("monthDlg").showModal(); };
 $("clearNo").onclick = () => $("clearDlg").close();
 $("clearDlg").onclose = () => clearInterval(countdown);
 $("clearYes").onclick = () => {
@@ -503,11 +514,11 @@ for (const [tab, section] of [["tabPay", "pay"], ["tabSet", "set"]]) $(tab).oncl
 };
 
 </script>
-<script src="notices.js?v=18"></script>
-<script src="calendar.js?v=18"></script>
-<script src="week.js?v=18"></script>
-<script src="report.js?v=18"></script>
-<script src="photos.js?v=18"></script>
-<script src="extras.js?v=18"></script>
+<script src="notices.js?v=19"></script>
+<script src="calendar.js?v=19"></script>
+<script src="week.js?v=19"></script>
+<script src="report.js?v=19"></script>
+<script src="photos.js?v=19"></script>
+<script src="extras.js?v=19"></script>
 </body>
 </html>

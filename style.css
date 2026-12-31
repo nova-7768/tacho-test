@@ -133,3 +133,15 @@ body.reporting { padding-bottom: 16px; }
 #dayQuery button[aria-pressed=true] { background: var(--purple); color: var(--on-accent); }
 #dayQuery select { width: 100%; margin-bottom: 8px; }
 #weekSetup { max-height: 92vh; overflow-y: auto; }
+
+/* Front page total and monthly summary */
+#headLabel { margin: 0; color: var(--text-soft); }
+#headline { margin: 0 0 8px; font-size: 2.4em; font-weight: 700; color: var(--cyan); line-height: 1.2; }
+#variance:empty, #queries:empty { display: none; }
+#payBox .tabs { margin-bottom: 4px; }
+#monthDlg { max-height: 92vh; overflow-y: auto; }
+#monthDlg h3 { margin: 14px 0 4px; font-size: 1.05em; }
+#summary td:first-child { text-align: left; }
+#summary td:last-child { text-align: right; padding-left: 10px; white-space: nowrap; }
+#monthDlg label { display: grid; grid-template-columns: 1fr 11rem; text-align: left; }
+#monthDlg label input { width: 100%; }
