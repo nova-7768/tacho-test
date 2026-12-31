@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tachograph Pay Estimator</title>
 <meta name="theme-color" content="#1b1036">
-<link rel="stylesheet" href="theme.css?v=16">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="theme.css?v=17">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <h1>Tachograph Pay Estimator</h1>
@@ -23,6 +23,11 @@
     <p><small id="stored"></small></p>
     <p><small id="pattern"></small></p>
     <table><tbody id="summary"></tbody></table>
+    <p><small id="period"></small></p>
+    <label>Cut-off date <input type="date" id="cutoff"></label>
+    <label>Adjustments £ <input type="number" step="0.01" id="adjust"></label>
+    <label>Payslip salary £ <input type="number" step="0.01" inputmode="decimal" id="slipSalary"></label>
+    <label>Payslip overtime £ <input type="number" step="0.01" id="slipOt"></label>
     <label>Payslip gross £ <input type="number" step="0.01" inputmode="decimal" id="gross"></label>
     <p id="variance"></p>
     <button id="report">View query report</button>
@@ -82,8 +87,8 @@
 
 <section id="reportView" hidden>
   <div class="bar">
-    <div class="tabs"><button id="reportClose">Back</button><button id="reportPrint">Print</button><button id="reportDownload">Download PDF</button></div>
-    <p><small>To save a PDF, you can also use your browser menu: <b>Share</b>, then <b>Save as PDF</b>.</small></p>
+    <div class="tabs"><button id="reportClose">Back</button><button id="reportDownload">Save landscape PDF</button></div>
+    
     <p id="homeNote" hidden>You opened the app from its home screen icon, where saving may not work. Open the same address in a browser tab to save the report.</p>
   </div>
   <div id="reportBody"></div>
@@ -107,10 +112,10 @@
   <div class="tabs"><button id="tabPay" aria-current="true">Pay</button><button id="tabSet">Settings</button></div>
 </nav>
 
-<script src="reader.js?v=16"></script>
-<script src="pay.js?v=16"></script>
-<script src="history.js?v=16"></script>
-<script src="project.js?v=16"></script>
+<script src="reader.js?v=17"></script>
+<script src="pay.js?v=17"></script>
+<script src="history.js?v=17"></script>
+<script src="project.js?v=17"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
@@ -120,7 +125,8 @@ const store = {
 };
 let shared, mine = store.get("mine2", {settings: {}, rates: {}}), leave = store.get("leave", []), otDays = store.get("otDays", []), saved = store.get("history", null), payslips = store.get("payslips", {}), plans = store.get("plans", {}), card = null;
 let projection = {dates: new Set(), from: null};
-const cfg = () => Pay.merge(shared, mine);
+let adjust = store.get("adjust", {}), cutoffs = store.get("cutoffs", {});
+const cfg = () => { const c = Pay.merge(shared, mine); c.settings.cutoffs = cutoffs; return c; };
 const LEAVE_KEY = {"Holiday": "holiday_pay", "Sick": "sick_pay", "Bank holiday": "bank_pay"};
 const pricedLeave = () => leave.map(l => ({...l, amount: l.amount ?? Number(cfg().settings[LEAVE_KEY[l.type]] || 0)}));
 
@@ -160,19 +166,32 @@ function renderPay() {
   try {
     const paidLeave = pricedLeave();
     projection = Project.build(card.periods, cfg(), paidLeave, otDays, plans, Pay.localDate(Date.now()));
-    const shifts = Pay.calculate(card.periods.concat(projection.periods), cfg(), paidLeave, otDays), r = Pay.month(shifts, paidLeave, m);
+    const shifts = Pay.calculate(card.periods.concat(projection.periods), cfg(), paidLeave, otDays), r = Pay.month(shifts, paidLeave, m, cfg(), adjust[m] || 0);
     for (const x of shifts) x.projected = projection.dates.has(x.date);
     // What the card alone shows, without any guesses.
     const soFarLeave = paidLeave.filter(l => !projection.from || l.date < projection.from);
-    const actualShifts = Pay.calculate(card.periods, cfg(), soFarLeave, otDays), actual = Pay.month(actualShifts, soFarLeave, m);
+    const actualShifts = Pay.calculate(card.periods, cfg(), soFarLeave, otDays), actual = Pay.month(actualShifts, soFarLeave, m, cfg(), adjust[m] || 0);
     const projectedDays = r.shifts.some(x => x.projected);
     const guessed = projectedDays || r.expected !== actual.expected;
     $("summary").textContent = "";
-    row($("summary"), ["Basic, day rate", hp(r.split.basic_day)]);
-    row($("summary"), ["Basic, night rate", hp(r.split.basic_night)]);
+    if (r.salary) row($("summary"), ["Basic salary, " + r.salaryWeeks + " weeks", gbp(r.salary)]);
+    else {
+      row($("summary"), ["Basic, day rate", hp(r.split.basic_day)]);
+      row($("summary"), ["Basic, night rate", hp(r.split.basic_night)]);
+    }
     row($("summary"), ["Overtime from " + Pay.previousMonth(m) + ", day rate", hp(r.broughtSplit.ot_day)]);
     row($("summary"), ["Overtime from " + Pay.previousMonth(m) + ", night rate", hp(r.broughtSplit.ot_night)]);
-    row($("summary"), ["Leave", gbp(r.leave)]);
+    if (!r.salary) row($("summary"), ["Leave", gbp(r.leave)]);
+    if (r.adjust) row($("summary"), ["Adjustments", gbp(r.adjust)]);
+    const range = Pay.periodRange(m, cfg().settings), uk = d => d.split("-").reverse().join("/");
+    $("period").textContent = "Pay period: " + uk(range.from) + " to " + uk(range.to);
+    $("cutoff").value = range.to;
+    if (document.activeElement !== $("adjust")) $("adjust").value = adjust[m] ?? "";
+    for (const [id, key, mineValue, label] of [["slipSalary", "salary", r.salary, "Salary"], ["slipOt", "ot", r.brought, "Overtime"]]) {
+      const v = payslips[m]?.[key];
+      if (document.activeElement !== $(id)) $(id).value = v ?? "";
+      if (v != null) row($("summary"), [label + ": payslip minus expected", gbp(v - mineValue)]);
+    }
     row($("summary"), [guessed ? "Projected gross" : "Expected gross", gbp(r.expected)]).className = "total";
     if (guessed) row($("summary"), ["Of which from your card so far", gbp(actual.expected)]);
     row($("summary"), ["Carried to next month: day overtime", hp(r.split.ot_day)]);
@@ -185,7 +204,7 @@ function renderPay() {
     $("pattern").textContent = guessed && !projectedDays ? "Includes guessed overtime from last month." : projectedDays ? "Purple days are guesses at " + projection.length.hours.toFixed(2) + " paid hours each, " + (projection.length.count
       ? "your average over " + projection.length.count + " shifts from " + projection.length.from
       : "the standard shift") + ". The pattern repeats every " + projection.cycle + " days. Tap a day to correct it." : "";
-    renderCalendar(m, r.shifts);
+    renderCalendar(m, shifts.filter(x => x.date.startsWith(m)));
     const notes = [], note = (text, ...keys) => notes.push({text, keys});
     const unpaid = paidLeave.filter(l => l.date.startsWith(m) && !l.amount);
     if (unpaid.length) note("Some marked days have no pay amount yet.", ...unpaid.map(l => "amount:" + l.date));
@@ -378,10 +397,26 @@ $("clearYes").onclick = () => {
 
 $("month").onchange = () => { $("gross").blur(); renderPay(); };
 $("gross").oninput = renderPay;
+$("adjust").onchange = () => {
+  const m = $("month").value, v = Number($("adjust").value);
+  if (v) adjust[m] = v; else delete adjust[m];
+  store.set("adjust", adjust); $("adjust").blur(); renderPay();
+};
+$("cutoff").onchange = () => {
+  const m = $("month").value, v = $("cutoff").value;
+  if (v.startsWith(m)) cutoffs[m] = v; else delete cutoffs[m];
+  store.set("cutoffs", cutoffs); renderPay();
+};
+for (const [id, key] of [["slipSalary", "salary"], ["slipOt", "ot"]]) $(id).onchange = () => {
+  const m = $("month").value, v = $(id).value;
+  const p = payslips[m] ??= {gross: null, estimate: current.result.expected};
+  if (v === "") delete p[key]; else p[key] = Number(v);
+  store.set("payslips", payslips); $(id).blur(); renderPay(); renderLog();
+};
 const RATE_NAMES = {weekday_day: "Weekday day", weekday_night: "Weekday night", weekend_day: "Weekend day",
   weekend_night: "Weekend night", ot_weekday_day: "Overtime: weekday day", ot_weekday_night: "Overtime: weekday night",
-  ot_weekend_day: "Overtime: weekend day", ot_weekend_night: "Overtime: weekend night"};
-const RULES = {standard_hours: "Standard hours per shift", guarantee: "Short shifts paid as standard",
+  ot_weekend_day: "Overtime: weekend day", ot_weekend_night: "Overtime: weekend night", salary: "Weekly salary (£)"};
+const RULES = {pay_period: "Pay period ends", ot_rate: "Overtime priced at",standard_hours: "Standard hours per shift", guarantee: "Short shifts paid as standard",
   break_minutes: "Unpaid break (minutes)", break_mode: "Break taken from", daily_rest_hours: "Rest that ends a shift (h)",
   weekly_rest_hours: "Rest that ends a week (h)", night_start: "Night rate starts (hour)", night_end: "Night rate ends (hour)",
   end_snap_mode: "Round finish times", projection: "Project rest of month", projection_average: "Projected shift length",
@@ -392,6 +427,8 @@ const CHOICES = {break_mode: {day_first: "Day-rate time first", earliest: "Start
   snap_mode: {nearest: "To nearest 15", floor: "Down", ceil: "Up"},
   topup_band: {shift: "Same as most of shift", day: "Day rate", night: "Night rate"},
   guarantee: {true: "Yes", false: "No"}, projection: {true: "Yes", false: "No"},
+  pay_period: {third_friday: "3rd Friday", calendar: "Month end"},
+  ot_rate: {week_night: "Night rate of that week", as_worked: "Rate when worked"},
   projection_average: {true: "Your average", false: "Standard hours"},
   end_snap_mode: {ceil: "Up", nearest: "To nearest 15", floor: "Down"},
   reduce_holiday: {true: "Yes", false: "No"}, reduce_bank: {true: "Yes", false: "No"}, reduce_sick: {true: "Yes", false: "No"},
@@ -456,10 +493,10 @@ for (const [tab, section] of [["tabPay", "pay"], ["tabSet", "set"]]) $(tab).oncl
 };
 
 </script>
-<script src="notices.js?v=16"></script>
-<script src="calendar.js?v=16"></script>
-<script src="report.js?v=16"></script>
-<script src="photos.js?v=16"></script>
-<script src="extras.js?v=16"></script>
+<script src="notices.js?v=17"></script>
+<script src="calendar.js?v=17"></script>
+<script src="report.js?v=17"></script>
+<script src="photos.js?v=17"></script>
+<script src="extras.js?v=17"></script>
 </body>
 </html>

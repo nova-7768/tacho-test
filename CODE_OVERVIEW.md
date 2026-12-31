@@ -1,4 +1,4 @@
-# Code overview (V0.14 BETA)
+# Code overview (V0.15 BETA)
 
 A static web app: no server, no build step, no third-party libraries.
 
@@ -63,3 +63,4 @@ Shifts and pay are never stored. They are recalculated from activity each time, 
 | 12 | Query report opens inside the app, with print and PDF download |
 | 13 | Timesheet photos and match flag, silenceable warnings, next month view |
 | 0.14 BETA | Overtime counted per day, short time taken from the end of the week; calendar is the default; faster startup |
+| 0.15 BETA | 3rd Friday pay periods, weekly salary, overtime at the week's night rate, payslip salary and overtime comparison, adjustments |
