@@ -50,6 +50,7 @@ function openDayMenu(date) {
     b.onclick = () => { $("dayDlg").close(); markDay(date, type); };
     return b;
   }));
+  renderSheet(date);
   $("dayDlg").showModal();
 }
 

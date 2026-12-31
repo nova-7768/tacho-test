@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tachograph Pay Estimator</title>
 <meta name="theme-color" content="#1b1036">
-<link rel="stylesheet" href="theme.css?v=14">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="theme.css?v=15">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <h1>Tachograph Pay Estimator</h1>
-<p id="reminder" role="status"></p>
+<div id="reminder" role="status"></div>
 <p id="msg" role="status"></p>
+<div id="notices" role="status"></div>
 
 <section id="pay">
   <p class="soft" id="hint">Tap <b>Open card file</b> below. Your file stays on this phone.</p>
@@ -55,13 +56,21 @@
   <p><label>New rates from <input type="date" id="newFrom"></label><button id="addRates">Add pay rise</button></p>
   <fieldset><legend>Rules</legend><div id="rules"></div></fieldset>
   <p><button id="reset">Reset to shared settings</button></p>
+  <fieldset><legend>Timesheet photos</legend>
+    <p><small>Kept for 90 days after the day they belong to. Days marked "Doesn't match" are kept until you change the flag.</small></p>
+    <p><small id="photoInfo"></small></p>
+    <button id="cleanPhotos">Remove old photos now</button>
+  </fieldset>
+  <fieldset><legend>Silenced warnings</legend>
+    <button id="unsilence">Show silenced warnings again</button>
+  </fieldset>
   <fieldset><legend>Backup</legend>
-    <p><small>Saves your history, marked days, payslip log and own settings to a file. Keep it private.</small></p>
+    <p><small>Saves your history, marked days, payslip log, timesheet photos and own settings to a file. Keep it private.</small></p>
     <button id="backup">Download backup</button>
     <label>Restore from a backup <input type="file" id="restore" accept=".json,application/json"></label>
   </fieldset>
   <fieldset><legend>Stored data</legend>
-    <p><small>Removes saved card history and marked days from this phone. Pay rates, rules and the payslip log are kept.</small></p>
+    <p><small>Removes saved card history and marked days from this phone. Pay rates, rules, the payslip log and timesheet photos are kept.</small></p>
     <button id="clear" class="danger">Clear cache</button>
   </fieldset>
   <fieldset><legend>For the person who shares this app</legend>
@@ -88,17 +97,19 @@
   <div class="tabs"><button id="clearNo">Cancel</button><button id="clearYes" class="danger" disabled>Wait 3s</button></div></dialog>
 
 <div id="dayPop" role="tooltip" hidden></div>
-<dialog id="dayDlg"><h2 id="dayTitle"></h2><div id="dayChoices"></div><form method="dialog"><button>Cancel</button></form></dialog>
+<dialog id="dayDlg"><h2 id="dayTitle"></h2><div id="dayChoices"></div><div id="daySheet"></div><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="cropDlg"><h2>Drag a box round the timesheet</h2><canvas id="cropView"></canvas>
+  <div class="tabs"><button id="cropCancel">Cancel</button><button id="cropRotate">Rotate</button><button id="cropSave">Save</button></div></dialog>
 
 <nav class="dock">
   <label class="file">Open card file<input type="file" id="pick"></label>
   <div class="tabs"><button id="tabPay" aria-current="true">Pay</button><button id="tabSet">Settings</button></div>
 </nav>
 
-<script src="reader.js?v=14"></script>
-<script src="pay.js?v=14"></script>
-<script src="history.js?v=14"></script>
-<script src="project.js?v=14"></script>
+<script src="reader.js?v=15"></script>
+<script src="pay.js?v=15"></script>
+<script src="history.js?v=15"></script>
+<script src="project.js?v=15"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
@@ -134,6 +145,7 @@ function row(body, cells) { const tr = body.insertRow(); for (const c of cells) 
 function renderPay() {
   $("leave").textContent = "";
   const m = $("month").value;
+  if (!card) showNotices([]);
   for (const l of leave.filter(l => !m || l.date.startsWith(m))) {
     const tr = row($("leave"), [l.date.slice(8) + "/" + l.date.slice(5, 7), l.type]);
     const input = el("input");
@@ -152,7 +164,8 @@ function renderPay() {
     // What the card alone shows, without any guesses.
     const soFarLeave = paidLeave.filter(l => !projection.from || l.date < projection.from);
     const actualShifts = Pay.calculate(card.periods, cfg(), soFarLeave, otDays), actual = Pay.month(actualShifts, soFarLeave, m);
-    const guessed = r.shifts.some(x => x.projected) || (projection.from?.startsWith(m) && r.expected !== actual.expected);
+    const projectedDays = r.shifts.some(x => x.projected);
+    const guessed = projectedDays || r.expected !== actual.expected;
     $("summary").textContent = "";
     row($("summary"), ["Basic, day rate", hp(r.split.basic_day)]);
     row($("summary"), ["Basic, night rate", hp(r.split.basic_night)]);
@@ -168,18 +181,20 @@ function renderPay() {
     $("variance").textContent = g === "" ? "" : "Payslip minus expected: " + gbp(Number(g) - r.expected);
     renderWeeks(m, Pay.weeks(shifts, paidLeave, cfg()));
     renderExtras(m, r, actual, actualShifts, soFarLeave);
-    $("pattern").textContent = guessed ? "Purple days are guesses at " + projection.length.hours.toFixed(2) + " paid hours each, " + (projection.length.count
+    $("pattern").textContent = guessed && !projectedDays ? "Includes guessed overtime from last month." : projectedDays ? "Purple days are guesses at " + projection.length.hours.toFixed(2) + " paid hours each, " + (projection.length.count
       ? "your average over " + projection.length.count + " shifts from " + projection.length.from
       : "the standard shift") + ". The pattern repeats every " + projection.cycle + " days. Tap a day to correct it." : "";
     renderCalendar(m, r.shifts);
-    const notes = [];
-    if (paidLeave.some(l => l.date.startsWith(m) && !l.amount)) notes.push("Some marked days have no pay amount yet.");
+    const notes = [], note = (text, ...keys) => notes.push({text, keys});
+    const unpaid = paidLeave.filter(l => l.date.startsWith(m) && !l.amount);
+    if (unpaid.length) note("Some marked days have no pay amount yet.", ...unpaid.map(l => "amount:" + l.date));
     if (shifts.some(x => x.noRates && (x.month === m || x.month === Pay.previousMonth(m))))
-      notes.push("Some shifts are older than your earliest pay rates, so they aren't priced.");
+      note("Some shifts are older than your earliest pay rates, so they aren't priced.", "norates:" + m);
     const first = Pay.localDate(card.periods[0].start), last = Pay.localDate(card.periods.at(-1).start);
-    if (first > Pay.previousMonth(m) + "-01") notes.push("The stored data starts " + first + ", so last month's overtime may be incomplete.");
-    if (last.slice(0, 7) === m) notes.push("This month may not be finished, and the last week's overtime can still change.");
-    $("msg").textContent = notes.join(" ");
+    if (first > Pay.previousMonth(m) + "-01") note("The stored data starts " + first + ", so last month's overtime may be incomplete.", "starts:" + m);
+    if (last.slice(0, 7) === m) note("This month may not be finished, and the last week's overtime can still change.", "unfinished:" + m);
+    $("msg").textContent = "";
+    showNotices(notes);
   } catch (e) { $("msg").textContent = e.message; }
 }
 
@@ -189,7 +204,8 @@ const dayName = d => new Intl.DateTimeFormat("en-GB", {weekday: "short", timeZon
 // The choices for a day, and the one it has now. Used by the list menus and the calendar.
 function markTypes(date) {
   const types = ["Holiday", "Sick", "Bank holiday", "Overtime shift"];
-  if ((projection.from && date >= projection.from) || plans[date]) types.unshift("Day off", "Work day");
+  // Work or day off only matters where shifts are guessed: this month.
+  if ((projection.from && date >= projection.from && date.slice(0, 7) <= Pay.localDate(Date.now()).slice(0, 7)) || plans[date]) types.unshift("Day off", "Work day");
   return types;
 }
 function markOf(date) {
@@ -251,7 +267,9 @@ function renderWeeks(m, weeks) {
           .map(([k, name]) => name + ": " + hp(x.split[k]) + (x.toppedUp && k.startsWith("basic") ? " †" : ""));
         for (const text of lines) { const line = el("div", text); line.className = "soft"; box.append(line); }
       }
-      box.append(picker(date));
+      const sheet = el("button", "Timesheet " + sheetMark(date));
+      sheet.onclick = () => openDayMenu(date);
+      box.append(picker(date), sheet);
       $("list").append(box);
     }
   }
@@ -281,6 +299,8 @@ function renderCalendar(m, shifts) {
     if (off) td.append(el("small", off.type === "Bank holiday" ? "Bank" : off.type));
     if (ot) td.append(el("small", "OT shift"));
     if ((off || ot) && !found.length) td.classList.add("marked");
+    const mark = sheetMark(date);
+    if (mark) td.append(el("small", mark));
     dayEvents(td, date, found, paid.find(l => l.date === date));
   }
 }
@@ -301,9 +321,11 @@ function showData() {
   const months = [...new Set(dates.map(d => d.slice(0, 7)))].sort().reverse();
   const current = $("month").value;
   const today = Pay.localDate(Date.now());
-  if (Project.build(periods, cfg(), [], [], {}, today).periods.length && !months.includes(today.slice(0, 7))) months.unshift(today.slice(0, 7));
+  const thisMonth = today.slice(0, 7), next = new Date(Date.parse(thisMonth + "-28T12:00Z") + 5 * 86400000).toISOString().slice(0, 7);
+  for (const m of [thisMonth, next]) if (!months.includes(m)) months.push(m);   // so leave can be marked ahead
+  months.sort().reverse();
   $("month").replaceChildren(...months.map(m => new Option(m, m)));
-  if (months.includes(current)) $("month").value = current;
+  $("month").value = months.includes(current) ? current : thisMonth;
   const full = d => d.split("-").reverse().join("/");
   $("stored").textContent = "Stored on this phone: " + full(dates[0]) + " to " + full(dates.at(-1));
   $("msg").textContent = "";
@@ -433,8 +455,10 @@ for (const [tab, section] of [["tabPay", "pay"], ["tabSet", "set"]]) $(tab).oncl
 };
 
 </script>
-<script src="calendar.js?v=14"></script>
-<script src="report.js?v=14"></script>
-<script src="extras.js?v=14"></script>
+<script src="notices.js?v=15"></script>
+<script src="calendar.js?v=15"></script>
+<script src="report.js?v=15"></script>
+<script src="photos.js?v=15"></script>
+<script src="extras.js?v=15"></script>
 </body>
 </html>
