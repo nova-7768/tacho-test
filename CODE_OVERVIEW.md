@@ -1,4 +1,4 @@
-# Code overview (V0.16 BETA)
+# Code overview (V0.17 BETA)
 
 A static web app: no server, no build step, no third-party libraries.
 
@@ -66,3 +66,4 @@ Shifts and pay are never stored. They are recalculated from activity each time, 
 | 0.14 BETA | Overtime counted per day, short time taken from the end of the week; calendar is the default; faster startup |
 | 0.15 BETA | 3rd Friday pay periods, weekly salary, overtime at the week's night rate, payslip salary and overtime comparison, adjustments |
 | 0.16 BETA | Normal week and swaps, Sunday to Saturday weeks, tax year pay, Calendar button on the left |
+| 0.17 BETA | Front page shows the gross total, summary moved to a popup, one overtime line, view buttons under the calendar |
