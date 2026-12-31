@@ -11,7 +11,7 @@
     "night_end": 6,
     "snap_mode": "nearest",
     "topup_band": "shift",
-    "ot_mode": "weekly",
+    "ot_mode": "daily",
     "weekly_hours": 45,
     "week_mode": "rest",
     "holiday_pay": 0,

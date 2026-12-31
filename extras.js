@@ -1,6 +1,6 @@
 // Backup and restore, payslip log, download reminder and startup.
 // Shares the page's variables: shared, mine, leave, otDays, saved, payslips.
-const APP_VERSION = "13";
+const APP_VERSION = "0.14 BETA";
 const REMINDER_DAYS = 28;
 const ukDate = d => d.split("-").reverse().join("/");
 
@@ -153,9 +153,23 @@ $("unsilence").onclick = () => {
 };
 
 /* ---------- Startup ---------- */
-$("versionNo").textContent = "Version " + APP_VERSION;
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+$("versionNo").textContent = "V" + APP_VERSION;
+// The app opens from its saved copy. When the offline worker fetches something newer, offer to reload.
+function updateReady() {
+  const b = el("button", "Reload");
+  b.onclick = () => location.reload();
+  const box = el("div"); box.className = "notice";
+  box.append(el("span", "Update ready."), b);
+  $("update").replaceChildren(box);
+}
+if ("serviceWorker" in navigator) {
+  const hadWorker = !!navigator.serviceWorker.controller;   // not on the very first visit
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadWorker) updateReady(); });
+  navigator.serviceWorker.addEventListener("message", e => { if (e.data === "update") updateReady(); });
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
 
-fetch("defaults.json", {cache: "no-store"}).then(r => { if (!r.ok) throw new Error(); return r.json(); })
-  .then(d => { shared = d; mine.settings ??= {}; mine.rates ??= {}; renderSettings(); showData(); renderLog(); })
-  .catch(() => { $("msg").textContent = "Couldn't load defaults.json. Check it was uploaded."; $("pick").disabled = true; });
+fetch("defaults.json").then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(d => {
+  try { shared = d; mine.settings ??= {}; mine.rates ??= {}; renderSettings(); showData(); renderLog(); }
+  catch (e) { $("msg").textContent = "Something went wrong showing your data: " + e.message; }
+}, () => { $("msg").textContent = "Couldn't load defaults.json. Check it was uploaded."; $("pick").disabled = true; });

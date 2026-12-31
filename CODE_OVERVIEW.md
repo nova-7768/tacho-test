@@ -1,4 +1,4 @@
-# Code overview (version 13)
+# Code overview (V0.14 BETA)
 
 A static web app: no server, no build step, no third-party libraries.
 
@@ -15,7 +15,7 @@ A static web app: no server, no build step, no third-party libraries.
 | `report.js` | Query report: one weekly layout, shown in the app or written as a PDF |
 | `photos.js` | Timesheet photos: crop, greyscale, compress, 90 day cleanup, match flag. Uses IndexedDB |
 | `notices.js` | Warnings that can be silenced |
-| `sw.js` | Offline use: network first, saved copy if there is no signal |
+| `sw.js` | Opens from the saved copy, fetches new releases and shared rates in the background |
 | `defaults.json` | Shared pay rates (by start date) and rules |
 | `theme.css` | Colours, blur, corners, shadows and sizes. Edit this to restyle |
 | `style.css` | Layout |
@@ -32,7 +32,7 @@ Shifts and pay are never stored. They are recalculated from activity each time, 
 1. `buildShifts`: joins driving, work and availability; a rest of 9 h or more ends a shift.
 2. `slotShift`: rounds the start (nearest) and finish (up), cuts into 15 minute slots, labels day or night, removes the break.
 3. `leaveBlocks`, `newWeek` and `attach`: group shifts into pay weeks and attach leave. A long run of leave is its own week.
-4. `weekTarget`: weekly hours less leave days.
+4. `weekTarget`: weekly hours less leave days (only for the after-weekly-hours method).
 5. `calculate`: prices basic, overtime, top-up and overtime shifts.
 
 ## Stored on the phone (browser local storage, prefix `tachopay.`)
@@ -41,7 +41,7 @@ Shifts and pay are never stored. They are recalculated from activity each time, 
 ## Things to know before changing code
 - Internal times are UTC. UK time is used to decide dates and day or night.
 - After changing a script or style file, raise the `?v=` number in `index.html`.
-- Add any new file to the list in `sw.js`.
+- Add any new file to the list in `sw.js`, and change its `CACHE` version with every release or phones keep the old one.
 - Update this file and `APP_VERSION` in `extras.js` with every version.
 - Rules in `pay.js` were written to the user's description and rate sheet; confirm against payslips.
 - The desktop command-line program built earlier is separate and does not have these rules.
@@ -62,3 +62,4 @@ Shifts and pay are never stored. They are recalculated from activity each time, 
 | 11 | Files are saved through the offline worker, to avoid Firefox's blank page |
 | 12 | Query report opens inside the app, with print and PDF download |
 | 13 | Timesheet photos and match flag, silenceable warnings, next month view |
+| 0.14 BETA | Overtime counted per day, short time taken from the end of the week; calendar is the default; faster startup |
