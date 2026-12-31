@@ -45,8 +45,9 @@ The query report never includes guesses. Projection can be turned off in Setting
 ## How pay is worked out (default rules)
 - Every screen and the query report show day rate and night rate hours separately, for basic and overtime.
 - A 45 minute unpaid break comes off each shift. Start times are rounded to the nearest 15 minutes, finish times up to the next 15.
-- Overtime starts after 45 hours in a week. Each holiday or bank holiday lowers that by 9 hours.
-- A week short of 9 hours per shift is topped up.
+- Overtime is earned on the day: paid time over 9 hours in that shift. An extra shift raises the week to 6 × 9 hours.
+- A shift under 9 hours is paid as 9. The short time cancels overtime from the end of the week, working backwards.
+- The other method, overtime after 45 hours in a week, can be chosen in **Settings** (Overtime counted).
 - A week ends after a rest of 24 hours or more.
 - 5 or more marked leave days in a row make their own week. The next week starts with your next shift.
   Mark each day of the leave, without gaps. You can change the number in Settings.
@@ -65,7 +66,8 @@ All of these can be changed in **Settings**. Your changes apply only to your pho
 - A yellow warning appears when your newest record is more than 28 days old.
 
 ## Offline use
-Open the app once with a signal. After that it opens without one.
+Open the app once with a signal. After that it opens straight from the saved copy. When a newer version or new shared
+rates arrive, **Update ready** appears with a **Reload** button.
 
 ## Problems
 | Problem | Try |
@@ -73,4 +75,4 @@ Open the app once with a signal. After that it opens without one.
 | "Couldn't read this file" | Check it is the `.DDD` file from a driver card, and download again |
 | A shift shows "no rate" | It is older than the earliest rates in Settings |
 | Total differs from payslip | Check rates, leave amounts, marked days and the query report. Allowances aren't included |
-| An update hasn't appeared | Wait 10 minutes, close the tab and reopen |
+| An update hasn't appeared | Wait 10 minutes, open the app, then tap **Reload** when offered |

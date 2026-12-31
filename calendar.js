@@ -14,6 +14,7 @@ function dayInfo(date, found, off) {
     if (x.noRates) { unpriced = true; line("No pay rate for this date", "soft"); continue; }
     for (const [key, name] of Object.entries(BAND_NAMES))
       if (x.split[key].h) line(name + ": " + hp(x.split[key]));
+    if (x.cancelledHours) line(x.cancelledHours.toFixed(2) + "h overtime used to make up short shifts", "soft");
     if (x.toppedUp) line("Includes " + x.toppedUp.toFixed(2) + "h top-up", "soft");
     total += x.standardPay + x.overtimePay;
     overtime += x.overtimePay;

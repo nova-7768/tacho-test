@@ -155,6 +155,13 @@
       // Daily: time short of a standard day is taken out of the week's earliest overtime.
       let absorb = !weekly && s.guarantee ? short : 0;
       let soFar = 0;
+      // Short time cancels the overtime earned latest in the week, working backwards.
+      const cancelled = new Map();
+      for (const sh of [...normalShifts].reverse()) {
+        const n = Math.min(absorb, Math.max(0, sh.paid.length - std));
+        cancelled.set(sh, n);
+        absorb -= n;
+      }
       for (const sh of week) {
         const rates = ratesFor(cfg, sh.date);
         const rate = (band, ot) => {
@@ -166,10 +173,8 @@
         const cut = sh.otShift ? 0 : weekly ? Math.max(0, weekLimit - soFar) : std;
         if (!sh.otShift) soFar += sh.paid.length;
         const normal = sh.paid.slice(0, cut);
-        let over = sh.paid.slice(cut);
-        const used = sh.otShift ? 0 : Math.min(absorb, over.length);
-        absorb -= used;
-        over = over.slice(used);
+        const used = cancelled.get(sh) || 0;
+        const over = sh.paid.slice(cut, sh.paid.length - used);
         const topUp = sh.otShift ? 0 : Math.min(topUpLeft, Math.max(0, std - sh.paid.length));
         topUpLeft -= topUp;
         const main = sh.paid.filter(x => x.band === "night").length * 2 >= sh.paid.length ? "night" : "day";
@@ -184,7 +189,7 @@
         if (topUp) put("basic_" + topBand, topUp / 4, rate(topBand));
         Object.assign(sh, {split, week: number, noRates: !rates, hours: sh.paid.length / 4,
           standardHours: (normal.length + topUp) / 4, overtimeHours: over.length / 4,
-          toppedUp: topUp / 4, standardPay,
+          toppedUp: topUp / 4, cancelledHours: used / 4, standardPay,
           overtimePay: over.reduce((n, x) => n + rate(x.band, true) / 4, 0)});
       }
     });
@@ -223,7 +228,9 @@
       const dates = [...w.shifts, ...w.leave].map(x => x.date).sort();
       const basicPay = pennies(sum(w.shifts, "standardPay")), otPay = pennies(sum(w.shifts, "overtimePay"));
       const leavePay = pennies(sum(w.leave, "amount"));
-      const target = weekTarget(w.shifts, w.leave, s);
+      // Counted day by day, the week's threshold is a standard day for each shift worked (so an extra shift raises it).
+      const target = s.ot_mode === "daily" ? {days: 0, hours: s.standard_hours * w.shifts.filter(x => !x.otShift).length}
+        : weekTarget(w.shifts, w.leave, s);
       return {...w, split: addSplits(w.shifts), dates, target: target.hours, leaveDays: target.days, first: dates[0], last: dates.at(-1),
         worked: sum(w.shifts, "hours"), counted: sum(w.shifts.filter(x => !x.otShift), "hours"),
         otShiftHours: sum(w.shifts.filter(x => x.otShift), "hours"),

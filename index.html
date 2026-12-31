@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tachograph Pay Estimator</title>
 <meta name="theme-color" content="#1b1036">
-<link rel="stylesheet" href="theme.css?v=15">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="theme.css?v=16">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <h1>Tachograph Pay Estimator</h1>
+<div id="update" role="status"></div>
 <div id="reminder" role="status"></div>
 <p id="msg" role="status"></p>
 <div id="notices" role="status"></div>
@@ -106,10 +107,10 @@
   <div class="tabs"><button id="tabPay" aria-current="true">Pay</button><button id="tabSet">Settings</button></div>
 </nav>
 
-<script src="reader.js?v=15"></script>
-<script src="pay.js?v=15"></script>
-<script src="history.js?v=15"></script>
-<script src="project.js?v=15"></script>
+<script src="reader.js?v=16"></script>
+<script src="pay.js?v=16"></script>
+<script src="history.js?v=16"></script>
+<script src="project.js?v=16"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
@@ -224,7 +225,7 @@ function picker(date) {
 
 function weekButton(w) {
   const target = w.target, diff = w.counted - target;
-  const text = !w.shifts.length ? (w.leaveDays || w.leavePay ? "on leave" : "no shifts") : diff > 0 ? diff.toFixed(2) + "h over " + target : diff < 0 ? (-diff).toFixed(2) + "h under " + target : "Exactly " + target + "h";
+  const text = !w.shifts.length ? (w.leave.length ? "on leave" : "no shifts") : diff > 0 ? diff.toFixed(2) + "h over " + target : diff < 0 ? (-diff).toFixed(2) + "h under " + target : "Exactly " + target + "h";
   const b = el("button", "Week " + dm(w.first) + " to " + dm(w.last));
   b.className = "week " + (diff >= 0 ? "met" : "under");
   const guess = w.shifts.some(x => x.projected) ? " · includes guesses" : "";
@@ -309,7 +310,7 @@ for (const [button, view] of [["vList", "listView"], ["vCal", "calView"]]) $(but
   $("vList").setAttribute("aria-current", view === "listView"); $("vCal").setAttribute("aria-current", view === "calView");
   store.set("view", button);
 };
-if (store.get("view") === "vCal") $("vCal").click();
+if (store.get("view") !== "vList") $("vCal").click();   // calendar unless List was chosen
 
 function showData() {
   const periods = History_.periods(saved);
@@ -394,7 +395,7 @@ const CHOICES = {break_mode: {day_first: "Day-rate time first", earliest: "Start
   projection_average: {true: "Your average", false: "Standard hours"},
   end_snap_mode: {ceil: "Up", nearest: "To nearest 15", floor: "Down"},
   reduce_holiday: {true: "Yes", false: "No"}, reduce_bank: {true: "Yes", false: "No"}, reduce_sick: {true: "Yes", false: "No"},
-  ot_mode: {weekly: "After weekly hours", daily: "Per shift, pooled"},
+  ot_mode: {daily: "Each day, over standard hours", weekly: "After weekly hours"},
   week_mode: {rest: "Ends at weekly rest", sunday: "Sunday to Saturday"}};
 
 function field(label, value, changed, choices, save) {
@@ -455,10 +456,10 @@ for (const [tab, section] of [["tabPay", "pay"], ["tabSet", "set"]]) $(tab).oncl
 };
 
 </script>
-<script src="notices.js?v=15"></script>
-<script src="calendar.js?v=15"></script>
-<script src="report.js?v=15"></script>
-<script src="photos.js?v=15"></script>
-<script src="extras.js?v=15"></script>
+<script src="notices.js?v=16"></script>
+<script src="calendar.js?v=16"></script>
+<script src="report.js?v=16"></script>
+<script src="photos.js?v=16"></script>
+<script src="extras.js?v=16"></script>
 </body>
 </html>

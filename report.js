@@ -144,6 +144,7 @@ function buildReport(pdf = pdfDoc()) {
         {t: x.hours.toFixed(2), bold: true, colour: x.otShift ? INK : against(x.hours, std)},
         ...Object.keys(BAND_NAMES).map(k => cell(x, k)),
         [x.toppedUp ? "Includes " + x.toppedUp.toFixed(2) + " h top-up" : "", x.otShift ? "Overtime shift" : "",
+          x.cancelledHours ? x.cancelledHours.toFixed(2) + " h overtime used to make up short shifts" : "",
           x.borderline ? "Near rounding point" : "", inRange(x.date) ? "" : "Other month, shown to complete the week"].filter(Boolean).join(". ")]})),
       ...w.leave.map(l => ({date: l.date, cells: [dayName(l.date) + " " + dm(l.date), l.type, "", "", "", "", "", "", "",
         "Leave pay " + gbp(Number(l.amount || 0))]}))
