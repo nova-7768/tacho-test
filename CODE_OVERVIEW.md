@@ -1,4 +1,4 @@
-# Code overview (V0.15 BETA)
+# Code overview (V0.16 BETA)
 
 A static web app: no server, no build step, no third-party libraries.
 
@@ -15,6 +15,7 @@ A static web app: no server, no build step, no third-party libraries.
 | `report.js` | Query report: one weekly layout, shown in the app or written as a PDF |
 | `photos.js` | Timesheet photos: crop, greyscale, compress, 90 day cleanup, match flag. Uses IndexedDB |
 | `notices.js` | Warnings that can be silenced |
+| `week.js` | Normal week, day queries, tax year pay |
 | `sw.js` | Opens from the saved copy, fetches new releases and shared rates in the background |
 | `defaults.json` | Shared pay rates (by start date) and rules |
 | `theme.css` | Colours, blur, corners, shadows and sizes. Edit this to restyle |
@@ -64,3 +65,4 @@ Shifts and pay are never stored. They are recalculated from activity each time, 
 | 13 | Timesheet photos and match flag, silenceable warnings, next month view |
 | 0.14 BETA | Overtime counted per day, short time taken from the end of the week; calendar is the default; faster startup |
 | 0.15 BETA | 3rd Friday pay periods, weekly salary, overtime at the week's night rate, payslip salary and overtime comparison, adjustments |
+| 0.16 BETA | Normal week and swaps, Sunday to Saturday weeks, tax year pay, Calendar button on the left |

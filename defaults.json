@@ -13,7 +13,7 @@
     "topup_band": "shift",
     "ot_mode": "daily",
     "weekly_hours": 45,
-    "week_mode": "rest",
+    "week_mode": "sunday",
     "holiday_pay": 0,
     "sick_pay": 0,
     "bank_pay": 0,
