@@ -42,6 +42,33 @@
     return shifts;
   }
 
+  // Pay periods: each ends on its cut-off (3rd Friday unless overridden) and is named after that month.
+  const addDays = (d, n) => new Date(Date.parse(d + "T12:00Z") + n * DAY).toISOString().slice(0, 10);
+  const nextMonth = m => addDays(m + "-28", 5).slice(0, 7);
+  function cutoff(m, s) {
+    const day = new Date(m + "-01T12:00Z").getUTCDay();
+    return s.cutoffs?.[m] || addDays(m + "-01", (5 - day + 7) % 7 + 14);
+  }
+  function periodOf(date, s) {
+    const m = date.slice(0, 7);
+    return s.pay_period === "third_friday" && date > cutoff(m, s) ? nextMonth(m) : m;
+  }
+  function periodRange(m, s) {
+    if (s.pay_period !== "third_friday") return {from: m + "-01", to: addDays(nextMonth(m) + "-01", -1)};
+    return {from: addDays(cutoff(previousMonth(m), s), 1), to: cutoff(m, s)};
+  }
+  // Weekly salary for each week ending in the period.
+  function salaryFor(m, cfg) {
+    let total = 0, count = 0;
+    if (cfg.settings.pay_period !== "third_friday") return {total, count};
+    const {from, to} = periodRange(m, cfg.settings);
+    for (let d = to; d >= from; d = addDays(d, -7)) {
+      const v = Number(ratesFor(cfg, d)?.salary || 0);
+      if (v) { total += v; count++; }
+    }
+    return {total: pennies(total), count};
+  }
+
   // One shift: paid 15-minute slots after the break.
   function slotShift(shift, periods, cfg) {
     const s = cfg.settings, endMode = s.end_snap_mode || "ceil";
@@ -64,7 +91,7 @@
     if (s.break_mode !== "earliest") take(all.filter(i => slots[i].band === "day"));
     take(all);
     const date = localDate(shift.rawStart), weekday = new Date(date + "T12:00Z").getUTCDay();
-    return {...shift, start, end, date, month: date.slice(0, 7),
+    return {...shift, start, end, date, month: periodOf(date, s),
       dayType: weekday === 6 || weekday === 0 ? "weekend" : "weekday",
       paid: slots.filter((_, i) => !out.has(i)),
       borderline: borderline(shift.rawStart, s.snap_mode) || endBorderline(shift.rawEnd, endMode)};
@@ -162,11 +189,12 @@
         cancelled.set(sh, n);
         absorb -= n;
       }
+      const saturday = normalShifts.some(x => new Date(x.date + "T12:00Z").getUTCDay() === 6);
       for (const sh of week) {
         const rates = ratesFor(cfg, sh.date);
-        const rate = (band, ot) => {
+        const rate = (band, ot, type = sh.dayType) => {
           if (!rates) return 0;
-          const v = Number(rates[(ot ? "ot_" : "") + sh.dayType + "_" + band]);
+          const v = Number(rates[(ot ? "ot_" : "") + type + "_" + band]);
           if (!(v >= 0)) throw new Error("A pay rate is missing. Check Settings.");
           return v;
         };
@@ -184,13 +212,17 @@
         const split = emptySplit();
         const put = (key, hours, value) => { split[key].h += hours; split[key].p += hours * value; split[key].rate = value; };
         for (const x of normal) put("basic_" + x.band, .25, rate(x.band));
-        for (const x of over) put("ot_" + x.band, .25, rate(x.band, true));
+        // Overtime from a normal shift can be priced at the week's night rate, as the payslips show.
+        const weekNight = s.ot_rate === "week_night" && !sh.otShift;
+        const otBand = x => weekNight ? "night" : x.band;
+        const otRate = x => weekNight ? rate("night", true, saturday ? "weekend" : "weekday") : rate(x.band, true);
+        for (const x of over) put("ot_" + otBand(x), .25, otRate(x));
         const topBand = s.topup_band === "shift" ? main : s.topup_band;
         if (topUp) put("basic_" + topBand, topUp / 4, rate(topBand));
         Object.assign(sh, {split, week: number, noRates: !rates, hours: sh.paid.length / 4,
           standardHours: (normal.length + topUp) / 4, overtimeHours: over.length / 4,
           toppedUp: topUp / 4, cancelledHours: used / 4, standardPay,
-          overtimePay: over.reduce((n, x) => n + rate(x.band, true) / 4, 0)});
+          overtimePay: over.reduce((n, x) => n + otRate(x) / 4, 0)});
       }
     });
     return shifts;
@@ -207,13 +239,15 @@
   const previousMonth = m => new Date(Date.parse(m + "-01T12:00Z") - DAY).toISOString().slice(0, 7);
   const pennies = x => Math.round((x + 1e-9) * 100) / 100;
 
-  function month(shifts, leave, m) {
+  function month(shifts, leave, m, cfg, adjust = 0) {
+    const s = cfg?.settings || {}, salary = cfg ? salaryFor(m, cfg) : {total: 0, count: 0};
     const mine = shifts.filter(x => x.month === m), before = shifts.filter(x => x.month === previousMonth(m));
     const sum = (list, key) => list.reduce((n, x) => n + Number(x[key] || 0), 0);
-    const standard = sum(mine, "standardPay"), brought = sum(before, "overtimePay");
-    const leavePay = sum(leave.filter(l => l.date.startsWith(m)), "amount");
+    const standard = salary.total || sum(mine, "standardPay"), brought = sum(before, "overtimePay");
+    // Holiday is inside a salary, so marked days add nothing to it.
+    const leavePay = salary.total ? 0 : sum(leave.filter(l => periodOf(l.date, s) === m), "amount");
     return {shifts: mine, split: addSplits(mine), broughtSplit: addSplits(before), standard: pennies(standard), brought: pennies(brought), leave: pennies(leavePay),
-      expected: pennies(standard + brought + leavePay), carried: pennies(sum(mine, "overtimePay"))};
+      salary: salary.total, salaryWeeks: salary.count, adjust, expected: pennies(standard + brought + leavePay + adjust), carried: pennies(sum(mine, "overtimePay"))};
   }
 
   // Pay weeks for display: the same grouping used for overtime, with marked leave attached.
@@ -240,7 +274,7 @@
     }).sort((a, b) => a.first.localeCompare(b.first));
   }
 
-  const api = {buildShifts, weeks, merge, calculate, month, previousMonth, localDate};
+  const api = {periodOf, periodRange, salaryFor, cutoff, buildShifts, weeks, merge, calculate, month, previousMonth, localDate};
   root.Pay = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -23,7 +23,9 @@
     "end_snap_mode": "ceil",
     "projection": true,
     "projection_average": true,
-    "full_week_leave_days": 5
+    "full_week_leave_days": 5,
+    "pay_period": "third_friday",
+    "ot_rate": "week_night"
   },
   "rates": {
     "2026-08-23": {
@@ -32,9 +34,10 @@
       "weekend_day": 19.86,
       "weekend_night": 23.47,
       "ot_weekday_day": 27.08,
-      "ot_weekday_night": 30.69,
-      "ot_weekend_day": 28.88,
-      "ot_weekend_night": 32.49
+      "ot_weekday_night": 32.49,
+      "ot_weekend_day": 29.79,
+      "ot_weekend_night": 35.21,
+      "salary": 1091.22
     },
     "2026-11-01": {
       "weekday_day": 18.77,
@@ -42,9 +45,10 @@
       "weekend_day": 20.65,
       "weekend_night": 24.4,
       "ot_weekday_day": 28.16,
-      "ot_weekday_night": 31.91,
-      "ot_weekend_day": 30.03,
-      "ot_weekend_night": 33.79
+      "ot_weekday_night": 33.78,
+      "ot_weekend_day": 30.98,
+      "ot_weekend_night": 36.6,
+      "salary": 1134.87
     }
   }
 }

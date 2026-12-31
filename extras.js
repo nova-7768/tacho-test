@@ -1,6 +1,6 @@
 // Backup and restore, payslip log, download reminder and startup.
 // Shares the page's variables: shared, mine, leave, otDays, saved, payslips.
-const APP_VERSION = "0.14 BETA";
+const APP_VERSION = "0.15 BETA";
 const REMINDER_DAYS = 28;
 const ukDate = d => d.split("-").reverse().join("/");
 
@@ -28,7 +28,7 @@ async function download(name, data, type) {
 /* ---------- Backup and restore ---------- */
 function makeBackup() {
   return {app: "tachograph-pay-estimator", format: 1, made: new Date().toISOString(),
-    history: saved, leave, otDays, plans, payslips, mine, matches, silenced: [...silenced]};
+    history: saved, leave, otDays, plans, payslips, mine, matches, silenced: [...silenced], adjust, cutoffs};
 }
 
 // Throws unless the file looks like one of our backups.
@@ -48,11 +48,11 @@ function checkBackup(b) {
       (l.amount === null || money(l.amount)))) bad();
   if (!Array.isArray(b.otDays) || !b.otDays.every(date)) bad();
   if (!obj(b.payslips) || !Object.entries(b.payslips).every(([m, p]) =>
-      /^\d{4}-\d\d$/.test(m) && obj(p) && money(p.gross) && money(p.estimate))) bad();
+      /^\d{4}-\d\d$/.test(m) && obj(p) && (p.gross === null || money(p.gross)) && [p.salary, p.ot].every(v => v === undefined || money(v)) && money(p.estimate))) bad();
   if (!obj(b.mine) || !obj(b.mine.settings) || !obj(b.mine.rates)) bad();
   b.plans ??= {};   // backups made before version 6
   if (!obj(b.plans) || !Object.entries(b.plans).every(([d, v]) => date(d) && (v === "off" || v === "work"))) bad();
-  b.matches ??= {}; b.silenced ??= []; b.photos ??= {};   // older backups have none of these
+  b.matches ??= {}; b.silenced ??= []; b.photos ??= {}; b.adjust ??= {}; b.cutoffs ??= {};   // older backups have none of these
   if (!obj(b.matches) || !Object.entries(b.matches).every(([d, v]) => date(d) && obj(v) && (v.state === "yes" || v.state === "no") && typeof v.times === "string")) bad();
   if (!Array.isArray(b.silenced) || !b.silenced.every(k => typeof k === "string")) bad();
   if (!obj(b.photos) || !Object.entries(b.photos).every(([d, v]) => date(d) && typeof v === "string" && /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v))) bad();
@@ -80,6 +80,7 @@ $("restore").onchange = async e => {
     saved = b.history; leave = b.leave; otDays = b.otDays; payslips = b.payslips; plans = b.plans; mine = b.mine;
     for (const [key, value] of [["history", saved], ["leave", leave], ["otDays", otDays],
       ["payslips", payslips], ["plans", plans], ["mine2", mine]]) store.set(key, value);
+    adjust = b.adjust; cutoffs = b.cutoffs; store.set("adjust", adjust); store.set("cutoffs", cutoffs);
     matches = b.matches; silenced = new Set(b.silenced);
     store.set("matches", matches); store.set("silenced", b.silenced);
     for (const date of [...photoIndex.keys()]) await removePhoto(date);
@@ -102,14 +103,13 @@ let current = null;   // month on screen: result includes projection; actual, sh
 $("gross").onchange = () => {
   if (!current) return;
   const value = $("gross").value;
-  if (value === "") delete payslips[current.month];
-  else payslips[current.month] = {gross: Number(value), estimate: current.result.expected};
+  payslips[current.month] = {...payslips[current.month], gross: value === "" ? null : Number(value), estimate: current.result.expected};
   store.set("payslips", payslips);
   renderLog();
 };
 
 function renderLog() {
-  const months = Object.keys(payslips).sort().reverse();
+  const months = Object.keys(payslips).filter(m => payslips[m].gross != null).sort().reverse();
   $("logCard").hidden = !months.length;
   $("log").textContent = "";
   let total = 0;

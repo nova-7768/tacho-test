@@ -115,16 +115,19 @@ function buildReport(pdf = pdfDoc()) {
   pdf.text("Unofficial estimate from driver card records. Made " + ukDate(Pay.localDate(Date.now())) + ". Amounts are before tax.");
   pdf.text("Day rate " + String(c.settings.night_end).padStart(2, "0") + ":00 to " + c.settings.night_start + ":00, night rate otherwise.", {after: 8});
 
-  const logged = payslips[month];
+  const logged = payslips[month]?.gross != null ? payslips[month] : null;
   const strong = t => ({t, bold: true});
   pdf.table([250, 70, 90], ["Item", "Hours", "Amount"], [
-    ...["basic_day", "basic_night"].map(k => [BAND_NAMES[k], result.split[k].h.toFixed(2), gbp(result.split[k].p)]),
+    ...(result.salary ? [["Basic salary, " + result.salaryWeeks + " weeks", "", gbp(result.salary)]]
+      : ["basic_day", "basic_night"].map(k => [BAND_NAMES[k], result.split[k].h.toFixed(2), gbp(result.split[k].p)])),
+    ...(result.adjust ? [["Adjustments", "", gbp(result.adjust)]] : []),
     ...["ot_day", "ot_night"].map(k => [BAND_NAMES[k] + " (worked " + monthName(prev) + ")", result.broughtSplit[k].h.toFixed(2), gbp(result.broughtSplit[k].p)]),
-    ["Leave", "", gbp(result.leave)],
+    ...(result.salary ? [] : [["Leave", "", gbp(result.leave)]]),
     [strong("Estimated gross (card records only)"), "", strong(gbp(result.expected))],
     ...(logged ? [["Payslip gross", "", gbp(logged.gross)], [strong("Payslip minus estimate"), "", strong(gbp(logged.gross - result.expected))]] : [])]);
 
   heading("Weekly breakdown");
+  if (result.salary) pdf.text("Basic is paid as a weekly salary. Basic amounts below are at hourly rates, for information.");
   pdf.text("Weeks touching " + monthName(prev) + " (its overtime is paid this month) and " + monthName(month) + ". "
     + "Green: over " + std + " hours in a shift, or over the weekly target. Red: under. Black: exactly on it.", {after: 6});
 
@@ -132,7 +135,7 @@ function buildReport(pdf = pdfDoc()) {
   const head = ["Date", "Recorded", "Paid as", "Day type", "Paid h", ...Object.values(BAND_NAMES), "Note"];
   const cell = (x, k) => x.noRates ? "no rate" : x.split[k].h
     ? x.split[k].h.toFixed(2) + " h × £" + x.split[k].rate.toFixed(2) + "\n£" + x.split[k].p.toFixed(2) : "";
-  const inRange = d => d.startsWith(month) || d.startsWith(prev);
+  const inRange = d => [month, prev].includes(Pay.periodOf(d, c.settings));
   const weeks = Pay.weeks(shifts, marked, c).filter(w => w.dates.some(inRange));
   if (!weeks.length) pdf.text("No shifts stored.");
 
@@ -171,7 +174,7 @@ function buildReport(pdf = pdfDoc()) {
   pdf.table([220, ...froms.map(() => Math.min(100, 550 / froms.length))], ["Rate", ...froms.map(f => "From " + ukDate(f))],
     Object.entries(RATE_NAMES).map(([k, name]) => [name, ...froms.map(f => c.rates[f][k]?.toFixed(2) ?? "")]));
   heading("Rules used");
-  pdf.table([260, 200], ["Rule", "Value"], Object.entries(RULES).filter(([k]) => !k.startsWith("projection")).map(([k, name]) => [name, CHOICES[k]?.[c.settings[k]] ?? c.settings[k] ?? ""]));
+  pdf.table([260, 200], ["Rule", "Value"], Object.entries(RULES).filter(([k]) => !k.startsWith("projection") && !(c.settings.ot_mode === "daily" && (k === "weekly_hours" || k.startsWith("reduce_")))).map(([k, name]) => [name, CHOICES[k]?.[c.settings[k]] ?? c.settings[k] ?? ""]));
   return pdf.bytes("Pay query " + monthName(month) + ". Unofficial estimate.");
 }
 
@@ -231,7 +234,6 @@ addEventListener("popstate", closeReport);
 
 $("report").onclick = showReport;
 $("reportClose").onclick = () => history.back();
-$("reportPrint").onclick = () => print();
 $("reportDownload").onclick = () => {
   if (current) download("pay-query-" + current.month + ".pdf", buildReport(), "application/pdf");
 };
