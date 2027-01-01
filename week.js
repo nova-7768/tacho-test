@@ -89,20 +89,28 @@ function deductions(gross) {
   return {tax, ni};
 }
 
-// Hold or hover a total to see it before and after tax.
-function taxPop(tr, title, gross, overtime, taxed, extra = []) {
+// Tap a total to open its before and after tax figures underneath. They stay open and can be copied.
+const openRows = new Set();
+function taxRow(tr, title, gross, overtime, taxed, extra = []) {
+  const detail = tr.parentNode.insertRow(), cell = detail.insertCell(), box = el("div");
+  detail.className = "detail"; cell.colSpan = 2; cell.append(box);
+  const lines = ["Salary: " + gbp(gross - overtime), "Overtime: " + gbp(overtime), "Before tax: " + gbp(gross),
+    "Income tax: about " + gbp(taxed.tax), "National Insurance: about " + gbp(taxed.ni), "After tax: about " + gbp(gross - taxed.tax - taxed.ni), ...extra];
+  for (const text of lines) { const d = el("div", text); if (text.startsWith("After tax")) d.className = "total"; box.append(d); }
+  box.append(copyButton([title, ...lines].join("\n")));
   const show = () => {
-    const box = $("dayPop");
-    box.replaceChildren(el("b", title));
-    for (const text of ["Salary: " + gbp(gross - overtime), "Overtime: " + gbp(overtime), "Before tax: " + gbp(gross),
-      "Income tax: about " + gbp(taxed.tax), "National Insurance: about " + gbp(taxed.ni)]) box.append(el("div", text));
-    const net = el("div", "After tax: about " + gbp(gross - taxed.tax - taxed.ni)); net.className = "total"; box.append(net);
-    for (const text of extra) { const d = el("div", text); d.className = "soft"; box.append(d); }
-    placePop(tr);
+    const open = openRows.has(title);
+    detail.hidden = !open; tr.setAttribute("aria-expanded", open);
   };
-  tr.classList.add("holds"); tr.tabIndex = 0;
-  holdEvents(tr, show);
-  tr.addEventListener("focus", show); tr.addEventListener("blur", hideDayPop);
+  const toggle = () => {
+    if (!openRows.delete(title)) openRows.add(title);
+    box.classList.add("opening");
+    show();
+  };
+  tr.classList.add("expands"); tr.tabIndex = 0; tr.setAttribute("role", "button");
+  tr.onclick = toggle;
+  tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
+  show();
 }
 
 function renderYtd(shifts, paidLeave) {
@@ -146,16 +154,16 @@ function renderYtd(shifts, paidLeave) {
   row($("ytd"), ["Projected, rest of tax year", gbp(projected)]);
   const total = slips + estimated + projected, end = row($("ytd"), ["Projected total", gbp(total)]);
   sofar.className = end.className = "total";
-  taxPop(sofar, "Year to date", slips + estimated, otSoFar, share(slips + estimated), partNote);
-  taxPop(end, "Projected total", total, otSoFar + otLater, share(total), partNote);
+  taxRow(sofar, "Year to date", slips + estimated, otSoFar, share(slips + estimated), partNote);
+  taxRow(end, "Projected total", total, otSoFar + otLater, share(total), partNote);
   if (yearSalary) {
     const tr = row($("ytd"), ["Full year at current pay", gbp(year)]);
     tr.className = "total";
     const keep = year > 100000 ? null : otRate(today) * (year > 50270 ? 0.58 : 0.72);
-    taxPop(tr, "Full year at current pay", year, yearOt, full,
+    taxRow(tr, "Full year at current pay", year, yearOt, full,
       ["About " + gbp((year - full.tax - full.ni) / 12) + " a month on average. 4-week pay months are lower."]
         .concat(keep ? ["Each extra overtime hour: about " + gbp(keep) + " after tax."] : []));
   }
-  $("ytdNote").textContent = "Projection uses an average of " + average.toFixed(2) + " overtime hours a week. Hold a blue total for tax and take-home. "
+  $("ytdNote").textContent = "Projection uses an average of " + average.toFixed(2) + " overtime hours a week. Tap a blue total for tax and take-home. "
     + "Tax is a guide: 2026/27 rates, not Scotland, no pension or student loan.";
 }

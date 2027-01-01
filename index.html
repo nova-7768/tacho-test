@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tachograph Pay Estimator</title>
 <meta name="theme-color" content="#1b1036">
-<link rel="stylesheet" href="theme.css?v=21">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="theme.css?v=22">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <h1>Tachograph Pay Estimator</h1>
@@ -22,21 +22,21 @@
     <p id="headline"></p>
     <p id="variance"></p>
     <p id="queries"></p>
-    <div class="tabs"><button id="openSummary">Monthly summary</button><button id="report">Query report</button></div>
-    <label>Pay month <select id="month"></select></label>
+    <div id="monthBar">
+      <button id="prevMonth" aria-label="Previous month">‹</button>
+      <button id="monthName" aria-haspopup="dialog"></button>
+      <button id="nextMonth" aria-label="Next month">›</button>
     </div>
-    <div id="calView" class="card" hidden>
+    <select id="month" hidden></select>
+    <div id="swipe">
     <table class="cal"><thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead><tbody id="cal"></tbody></table>
     </div>
-    <div class="tabs"><button id="vCal">Calendar</button><button id="vList" aria-current="true">List</button></div>
-    <div id="notices" role="status"></div>
-    <div id="listView" class="card">
-    <div id="list"></div>
-    <p><small>* close to a rounding point. † topped up to a standard shift. Overtime is paid the following month.</small></p>
+    <div class="tabs"><button id="openSummary">Monthly summary</button><button id="report">Query report</button></div>
     </div>
-    <div id="calMore" class="card" hidden>
+    <div id="notices" role="status"></div>
+    <div id="calMore" class="card">
     <p><small><span class="key met">Green</span> a full shift or more. <span class="key under">Yellow</span> under. <span class="key projected">Purple</span> projected.
-    Hours are after the break. A night shift shows on the day it started.<br><b>Tap a day</b> to mark it. <b>Hold</b> (or hover) to see its pay.</small></p>
+    Hours are after the break. A night shift shows on the day it started.<br><b>Tap a day</b> to mark it. <b>Hold</b> (or hover) to see its pay. <b>Swipe</b> to change month.</small></p>
     <div id="calWeeks"></div>
     </div>
   </div>
@@ -107,6 +107,9 @@
   <p><small id="stored"></small></p>
   <form method="dialog"><button>Close</button></form></dialog>
 
+<dialog id="pickDlg"><div class="yearBar"><button id="prevYear" aria-label="Previous tax year">‹</button><h2 id="pickYear" tabindex="-1" autofocus></h2><button id="nextYear" aria-label="Next tax year">›</button></div>
+  <div id="pickGrid"></div><form method="dialog"><button>Close</button></form></dialog>
+
 <dialog id="weekDlg"><h2 id="weekTitle"></h2><table><tbody id="weekBody"></tbody></table><p><small id="weekNote"></small></p><form method="dialog"><button>Close</button></form></dialog>
 
 <dialog id="clearDlg"><h2>Clear stored data?</h2>
@@ -114,7 +117,7 @@
   <div class="tabs"><button id="clearNo">Cancel</button><button id="clearYes" class="danger" disabled>Wait 3s</button></div></dialog>
 
 <div id="dayPop" role="tooltip" hidden></div>
-<dialog id="dayDlg"><h2 id="dayTitle"></h2><div id="dayChoices"></div><div id="dayQuery"></div><div id="daySheet"></div><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="dayDlg"><h2 id="dayTitle"></h2><div id="dayChoices"></div><div id="dayPay"></div><div id="dayQuery"></div><div id="daySheet"></div><form method="dialog"><button>Close</button></form></dialog>
 <dialog id="weekSetup"><h2>Your normal week</h2><p>Tick the days you usually work.</p><div id="weekDays"></div>
   <label id="weekFromRow">Applies from <input type="date" id="weekFrom"></label>
   <div class="tabs"><button id="weekLater">Later</button><button id="weekSave">Save</button></div></dialog>
@@ -126,10 +129,10 @@
   <div class="tabs"><button id="tabPay" aria-current="true">Pay</button><button id="tabSet">Settings</button></div>
 </nav>
 
-<script src="reader.js?v=21"></script>
-<script src="pay.js?v=21"></script>
-<script src="history.js?v=21"></script>
-<script src="project.js?v=21"></script>
+<script src="reader.js?v=22"></script>
+<script src="pay.js?v=22"></script>
+<script src="history.js?v=22"></script>
+<script src="project.js?v=22"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
@@ -216,7 +219,8 @@ function renderPay() {
     $("variance").textContent = g === "" ? "" : "Payslip minus expected: " + gbp(Number(g) - r.expected);
     if (g !== "") row($("summary"), ["Gross: payslip minus expected", gbp(Number(g) - r.expected)]);
     $("headLabel").textContent = (guessed ? "Projected gross" : "Expected gross");
-    $("headline").textContent = gbp(r.expected);
+    showTotal(r.expected);
+    showMonthName();
     renderWeeks(m, Pay.weeks(shifts, paidLeave, cfg()));
     renderExtras(m, r, actual, actualShifts, soFarLeave);
     renderQueryCount(m);
@@ -241,7 +245,7 @@ function renderPay() {
 const dm = d => d.slice(8) + "/" + d.slice(5, 7);
 const dayName = d => new Intl.DateTimeFormat("en-GB", {weekday: "short", timeZone: "UTC"}).format(new Date(d + "T12:00Z"));
 
-// The choices for a day, and the one it has now. Used by the list menus and the calendar.
+// The choices for a day, and the one it has now. Used by the calendar day menu.
 function markTypes(date) {
   const types = ["Holiday", "Sick", "Bank holiday", "Overtime shift"];
   // Work or day off only matters where shifts are guessed: this month.
@@ -252,16 +256,6 @@ function markOf(date) {
   const off = leave.find(l => l.date === date);
   return otDays.includes(date) ? "Overtime shift" : off ? off.type : plans[date] ? (plans[date] === "off" ? "Day off" : "Work day") : "";
 }
-function picker(date) {
-  const pick = el("select");
-  pick.setAttribute("aria-label", "Mark " + date);
-  pick.add(new Option("Normal", ""));
-  for (const type of markTypes(date)) pick.add(new Option(type, type));
-  pick.value = markOf(date);
-  pick.onchange = () => markDay(date, pick.value);
-  return pick;
-}
-
 function weekButton(w) {
   const target = w.target, diff = w.counted - target;
   const text = !w.shifts.length ? (w.leave.length ? "on leave" : "no shifts") : diff > 0 ? diff.toFixed(2) + "h over " + target : diff < 0 ? (-diff).toFixed(2) + "h under " + target : "Exactly " + target + "h";
@@ -293,26 +287,8 @@ function showWeek(w) {
 const inMonth = (w, m) => w.dates.some(d => d.startsWith(m));
 
 function renderWeeks(m, weeks) {
-  $("list").textContent = ""; $("calWeeks").textContent = "";
-  for (const w of weeks.filter(w => inMonth(w, m))) {
-    $("calWeeks").append(weekButton(w));
-    $("list").append(weekButton(w));
-    for (const date of [...new Set(w.dates)].filter(d => d.startsWith(m))) {
-      const box = el("div"); box.className = w.shifts.some(x => x.date === date && x.projected) ? "day projected" : "day";
-      box.append(el("b", dayName(date) + " " + dm(date)));
-      for (const x of w.shifts.filter(x => x.date === date)) {
-        box.append(el("div", clock.format(x.start) + "–" + clock.format(x.end) + " · " + x.hours.toFixed(2) + "h"
-          + (x.borderline && !x.projected ? " *" : "") + (x.otShift ? " · OT shift" : "") + (x.projected ? " · projected" : "")));
-        const lines = x.noRates ? ["no rate"] : Object.entries(BAND_NAMES).filter(([k]) => x.split[k].h)
-          .map(([k, name]) => name + ": " + hp(x.split[k]) + (x.toppedUp && k.startsWith("basic") ? " †" : ""));
-        for (const text of lines) { const line = el("div", text); line.className = "soft"; box.append(line); }
-      }
-      const sheet = el("button", "Timesheet " + sheetMark(date));
-      sheet.onclick = () => openDayMenu(date);
-      box.append(picker(date), sheet);
-      $("list").append(box);
-    }
-  }
+  $("calWeeks").textContent = "";
+  for (const w of weeks.filter(w => inMonth(w, m))) $("calWeeks").append(weekButton(w));
 }
 
 function renderCalendar(m, shifts) {
@@ -322,6 +298,7 @@ function renderCalendar(m, shifts) {
   body.textContent = "";
   hideDayPop();
   const paid = pricedLeave();
+  dayData = {};
   let tr;
   for (let i = 0; i < Math.ceil((blank + days) / 7) * 7; i++) {
     if (i % 7 === 0) tr = body.insertRow();
@@ -341,16 +318,11 @@ function renderCalendar(m, shifts) {
     if ((off || ot) && !found.length) td.classList.add("marked");
     const mark = sheetMark(date);
     if (mark) td.append(el("small", mark));
-    dayEvents(td, date, found, paid.find(l => l.date === date));
+    const leaveDay = paid.find(l => l.date === date);
+    dayData[date] = [found, leaveDay];
+    dayEvents(td, date, found, leaveDay);
   }
 }
-for (const [button, view] of [["vList", "listView"], ["vCal", "calView"]]) $(button).onclick = () => {
-  $("listView").hidden = view !== "listView"; $("calView").hidden = view !== "calView"; $("calMore").hidden = view !== "calView";
-  $("vList").setAttribute("aria-current", view === "listView"); $("vCal").setAttribute("aria-current", view === "calView");
-  store.set("view", button);
-};
-if (store.get("view") !== "vList") $("vCal").click();   // calendar unless List was chosen
-
 function showData() {
   const periods = History_.periods(saved);
   card = periods.length ? {periods} : null;
@@ -514,11 +486,12 @@ for (const [tab, section] of [["tabPay", "pay"], ["tabSet", "set"]]) $(tab).oncl
 };
 
 </script>
-<script src="notices.js?v=21"></script>
-<script src="calendar.js?v=21"></script>
-<script src="week.js?v=21"></script>
-<script src="report.js?v=21"></script>
-<script src="photos.js?v=21"></script>
-<script src="extras.js?v=21"></script>
+<script src="notices.js?v=22"></script>
+<script src="calendar.js?v=22"></script>
+<script src="week.js?v=22"></script>
+<script src="months.js?v=22"></script>
+<script src="report.js?v=22"></script>
+<script src="photos.js?v=22"></script>
+<script src="extras.js?v=22"></script>
 </body>
 </html>
