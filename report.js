@@ -234,6 +234,4 @@ addEventListener("popstate", closeReport);
 
 $("report").onclick = showReport;
 $("reportClose").onclick = () => history.back();
-$("reportDownload").onclick = () => {
-  if (current) download("pay-query-" + current.month + ".pdf", buildReport(), "application/pdf");
-};
+$("reportPrint").onclick = () => print();   // @page in style.css asks for landscape

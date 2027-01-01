@@ -1,4 +1,4 @@
-# Code overview (V0.19 BETA)
+# Code overview (V0.19.1 BETA)
 
 A static web app: no server, no build step, no third-party libraries.
 
@@ -71,3 +71,4 @@ Shifts and pay are never stored. They are recalculated from activity each time, 
 | 0.18 BETA | Break depends on shift length, full day from 6h, full-year figure with tax and take-home popup |
 | 0.18.1 BETA | One break rule: 45 minutes on shifts over 6h, none otherwise |
 | 0.19 BETA | Calendar in the top box with swipe and month picker, list view removed, tax figures expand with Copy, animations |
+| 0.19.1 BETA | Red for money under, tax breakdown opens under its own row, report uses Print instead of Save PDF |
