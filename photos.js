@@ -57,7 +57,7 @@ function matchState(date, shifts) {
 // Short text for a calendar box.
 function sheetMark(date) {
   const state = matchState(date);
-  return queryMark(date) + (photoIndex.has(date) ? "📷" : "") + (state === "yes" ? "✓" : state === "no" ? "✗" : state === "changed" ? "?" : "");
+  return queryMark(date) + (photoIndex.has(date) ? "📷" : "") + (state === "yes" ? "✓" : state === "no" ? "✗" : state === "changed" ? "!" : "");
 }
 
 /* ---------- The timesheet part of a day's menu ---------- */

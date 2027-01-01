@@ -94,7 +94,12 @@ function dayEvents(cell, date, found, off) {
 
   cell.tabIndex = 0;
   cell.setAttribute("role", "button");
-  cell.setAttribute("aria-label", "Mark " + date);
+  cell.dataset.date = date;
+  const said = new Intl.DateTimeFormat("en-GB", {weekday: "long", day: "numeric", month: "long", timeZone: "UTC"}).format(new Date(date + "T12:00Z"));
+  const hours = found.reduce((t, x) => t + x.hours, 0);
+  cell.setAttribute("aria-label", [said,
+    found.length ? hours.toFixed(2) + " hours, " + (found.some(x => x.projected) ? "a guess" : hours >= cfg().settings.standard_hours ? "full shift" : "under") : "no shift",
+    off?.type, otDays.includes(date) ? "overtime shift" : "", needsAnswer(date, workedDates()) ? "needs an answer" : ""].filter(Boolean).join(", "));
   cell.addEventListener("click", () => openDayMenu(date));
   cell.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDayMenu(date); } });
 }
