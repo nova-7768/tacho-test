@@ -108,7 +108,7 @@ body.reporting { padding-bottom: 16px; }
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
   html, body, body.reporting { background: #fff; max-width: none; min-height: 0; padding: 0; margin: 0; }
-  body::before, #reportView .bar { display: none !important; }
+  body::before, #reportView .bar, #reportView .printHint, #homeNote { display: none !important; }
   #reportBody { padding: 0; border-radius: 0; font-size: 8pt; }
   #reportBody .scroll { overflow: visible; }
   #reportBody table.wide { min-width: 0; }
@@ -177,3 +177,7 @@ body.reporting { padding-bottom: 16px; }
   @keyframes fromRight { from { opacity: 0; transform: translateX(40px); } }
   @keyframes fromLeft { from { opacity: 0; transform: translateX(-40px); } }
 }
+
+/* Money under */
+#log td.diff { white-space: nowrap; }
+#log td.short, #logTotal.short { color: #fca5a5; font-weight: 700; }

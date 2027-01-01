@@ -92,7 +92,7 @@ function deductions(gross) {
 // Tap a total to open its before and after tax figures underneath. They stay open and can be copied.
 const openRows = new Set();
 function taxRow(tr, title, gross, overtime, taxed, extra = []) {
-  const detail = tr.parentNode.insertRow(), cell = detail.insertCell(), box = el("div");
+  const detail = tr.parentNode.insertRow(tr.sectionRowIndex + 1), cell = detail.insertCell(), box = el("div");
   detail.className = "detail"; cell.colSpan = 2; cell.append(box);
   const lines = ["Salary: " + gbp(gross - overtime), "Overtime: " + gbp(overtime), "Before tax: " + gbp(gross),
     "Income tax: about " + gbp(taxed.tax), "National Insurance: about " + gbp(taxed.ni), "After tax: about " + gbp(gross - taxed.tax - taxed.ni), ...extra];

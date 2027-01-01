@@ -1,6 +1,6 @@
 // Backup and restore, payslip log, download reminder and startup.
 // Shares the page's variables: shared, mine, leave, otDays, saved, payslips.
-const APP_VERSION = "0.19 BETA";
+const APP_VERSION = "0.19.1 BETA";
 const REMINDER_DAYS = 28;
 const ukDate = d => d.split("-").reverse().join("/");
 
@@ -118,6 +118,7 @@ function renderLog() {
     const p = payslips[m], diff = p.gross - p.estimate;
     total += diff;
     const tr = row($("log"), [m.slice(5) + "/" + m.slice(0, 4), gbp(p.estimate), gbp(p.gross), (diff >= 0 ? "+" : "−") + gbp(Math.abs(diff))]);
+    tr.cells[3].className = diff <= -0.005 ? "diff short" : "diff";
     const b = el("button", "×");
     b.setAttribute("aria-label", "Remove " + m);
     b.onclick = () => {
@@ -129,6 +130,7 @@ function renderLog() {
   }
   $("logTotal").textContent = "Total difference: " + (total >= 0 ? "+" : "−") + gbp(Math.abs(total))
     + (total < 0 ? " (paid less than estimated)" : "");
+  $("logTotal").className = total <= -0.005 ? "short" : "";
 }
 
 // Called by renderPay once a month has been worked out.

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tachograph Pay Estimator</title>
 <meta name="theme-color" content="#1b1036">
-<link rel="stylesheet" href="theme.css?v=22">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="theme.css?v=23">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 <h1>Tachograph Pay Estimator</h1>
@@ -85,9 +85,10 @@
 
 <section id="reportView" hidden>
   <div class="bar">
-    <div class="tabs"><button id="reportClose">Back</button><button id="reportDownload">Save landscape PDF</button></div>
+    <div class="tabs"><button id="reportClose">Back</button><button id="reportPrint">Print</button></div>
     
-    <p id="homeNote" hidden>You opened the app from its home screen icon, where saving may not work. Open the same address in a browser tab to save the report.</p>
+    <p class="soft printHint"><small>To save a PDF, choose Save as PDF in the print screen. Set orientation to Landscape if it is not already.</small></p>
+    <p id="homeNote" hidden>Opened from a home screen icon, printing may not work. Open the app in a Firefox tab instead.</p>
   </div>
   <div id="reportBody"></div>
 </section>
@@ -129,10 +130,10 @@
   <div class="tabs"><button id="tabPay" aria-current="true">Pay</button><button id="tabSet">Settings</button></div>
 </nav>
 
-<script src="reader.js?v=22"></script>
-<script src="pay.js?v=22"></script>
-<script src="history.js?v=22"></script>
-<script src="project.js?v=22"></script>
+<script src="reader.js?v=23"></script>
+<script src="pay.js?v=23"></script>
+<script src="history.js?v=23"></script>
+<script src="project.js?v=23"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
@@ -486,12 +487,12 @@ for (const [tab, section] of [["tabPay", "pay"], ["tabSet", "set"]]) $(tab).oncl
 };
 
 </script>
-<script src="notices.js?v=22"></script>
-<script src="calendar.js?v=22"></script>
-<script src="week.js?v=22"></script>
-<script src="months.js?v=22"></script>
-<script src="report.js?v=22"></script>
-<script src="photos.js?v=22"></script>
-<script src="extras.js?v=22"></script>
+<script src="notices.js?v=23"></script>
+<script src="calendar.js?v=23"></script>
+<script src="week.js?v=23"></script>
+<script src="months.js?v=23"></script>
+<script src="report.js?v=23"></script>
+<script src="photos.js?v=23"></script>
+<script src="extras.js?v=23"></script>
 </body>
 </html>
