@@ -25,7 +25,8 @@
     "projection_average": true,
     "full_week_leave_days": 5,
     "pay_period": "third_friday",
-    "ot_rate": "week_night"
+    "ot_rate": "week_night",
+    "full_day_from": 6
   },
   "rates": {
     "2026-08-23": {

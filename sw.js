@@ -1,5 +1,5 @@
 // Opens from the saved copy for a fast start. CHANGE THE VERSION BELOW WITH EVERY RELEASE, or phones keep the old one.
-const CACHE = "tacho-pay-0.17";
+const CACHE = "tacho-pay-0.18.1";
 const FILES = ["./", "index.html", "theme.css", "style.css", "reader.js", "pay.js", "history.js", "project.js", "calendar.js", "extras.js", "report.js", "photos.js", "notices.js", "week.js", "defaults.json"];
 
 // A release is saved all at once: if any file fails, the old version stays in use.
