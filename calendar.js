@@ -2,8 +2,8 @@
 // Shares the page's variables and helpers from index.html.
 const HOLD_MS = 350;
 
-function dayInfo(date, found, off) {
-  const box = $("dayPop");
+let dayData = {};
+function dayInfo(date, found, off, box = $("dayPop")) {
   box.textContent = "";
   box.append(el("b", dayName(date) + " " + dm(date)));
   const line = (text, cls) => { const d = el("div", text); if (cls) d.className = cls; box.append(d); };
@@ -15,6 +15,7 @@ function dayInfo(date, found, off) {
     for (const [key, name] of Object.entries(BAND_NAMES))
       if (x.split[key].h) line(name + ": " + hp(x.split[key]));
     if (x.cancelledHours) line(x.cancelledHours.toFixed(2) + "h overtime used to make up short shifts", "soft");
+    if (x.borderline && !x.projected) line("Close to a rounding point", "soft");
     if (x.toppedUp) line("Includes " + x.toppedUp.toFixed(2) + "h top-up", "soft");
     total += x.standardPay + x.overtimePay;
     overtime += x.overtimePay;
@@ -56,6 +57,12 @@ function openDayMenu(date) {
   }));
   renderSheet(date);
   renderQuery(date);
+  const [found, off] = dayData[date] || [[], undefined], pay = $("dayPay");
+  pay.replaceChildren();
+  if (found.length || off) {
+    dayInfo(date, found, off, pay);
+    pay.append(copyButton([...pay.children].map(x => x.textContent).join("\n")));
+  }
   $("dayDlg").showModal();
 }
 

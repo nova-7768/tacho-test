@@ -146,4 +146,34 @@ body.reporting { padding-bottom: 16px; }
 #monthDlg label { display: grid; grid-template-columns: 1fr 11rem; text-align: left; }
 #monthDlg label input { width: 100%; }
 
-#ytd tr.holds { cursor: help; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+/* Month bar, calendar swipe and picker */
+#monthBar, .yearBar { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+#monthName, .yearBar h2 { flex: 1; margin: 0; font-weight: 700; }
+#prevMonth, #nextMonth, .yearBar button { min-width: 48px; min-height: 44px; font-size: 1.3em; }
+#payBox { overflow: hidden; }
+#swipe { touch-action: pan-y; transition: transform 0.2s ease-out; margin-bottom: 8px; }
+#pickGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+#pickGrid button { min-height: 48px; }
+#pickGrid button[aria-pressed=true] { background: var(--purple); color: var(--on-accent); font-weight: 700; }
+
+/* Expanding totals and copying */
+#ytd tr.expands { cursor: pointer; }
+#ytd tr.expands td:first-child::after { content: " ▾"; }
+#ytd tr.expands[aria-expanded=true] td:first-child::after { content: " ▴"; }
+#ytd tr.detail td { user-select: text; -webkit-user-select: text; }
+.copy { margin-top: 8px; min-width: 8rem; }
+#dayPay { margin-bottom: 12px; }
+
+/* Movement, off when the phone asks for less of it */
+@media (prefers-reduced-motion: no-preference) {
+  button { transition: transform 0.1s; }
+  button:active { transform: scale(0.96); }
+  dialog[open], #dayPop:not([hidden]) { animation: rise 0.2s ease-out; }
+  .detail .opening { animation: rise 0.2s ease-out; }
+  .fromRight { animation: fromRight 0.2s ease-out; }
+  .fromLeft { animation: fromLeft 0.2s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes fromRight { from { opacity: 0; transform: translateX(40px); } }
+  @keyframes fromLeft { from { opacity: 0; transform: translateX(-40px); } }
+}

@@ -1,4 +1,4 @@
-# Code overview (V0.18.1 BETA)
+# Code overview (V0.19 BETA)
 
 A static web app: no server, no build step, no third-party libraries.
 
@@ -16,6 +16,7 @@ A static web app: no server, no build step, no third-party libraries.
 | `photos.js` | Timesheet photos: crop, greyscale, compress, 90 day cleanup, match flag. Uses IndexedDB |
 | `notices.js` | Warnings that can be silenced |
 | `week.js` | Normal week, day queries, tax year pay |
+| `months.js` | Month arrows, swipe, picker, copy buttons, headline total |
 | `sw.js` | Opens from the saved copy, fetches new releases and shared rates in the background |
 | `defaults.json` | Shared pay rates (by start date) and rules |
 | `theme.css` | Colours, blur, corners, shadows and sizes. Edit this to restyle |
@@ -69,3 +70,4 @@ Shifts and pay are never stored. They are recalculated from activity each time, 
 | 0.17 BETA | Front page shows the gross total, summary moved to a popup, one overtime line, view buttons under the calendar |
 | 0.18 BETA | Break depends on shift length, full day from 6h, full-year figure with tax and take-home popup |
 | 0.18.1 BETA | One break rule: 45 minutes on shifts over 6h, none otherwise |
+| 0.19 BETA | Calendar in the top box with swipe and month picker, list view removed, tax figures expand with Copy, animations |

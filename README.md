@@ -16,20 +16,21 @@ Add new downloads any time. Days already stored are not duplicated.
 
 ## Pay tab
 - **Shift rules:** no break up to 6 hours, 45 minutes above. A shift of 6 hours or more is paid as 9; time short comes off that week's overtime.
-- **Tax year:** hold a blue total for a rough before and after tax view.
+- **Tax year:** tap a blue total for a rough before and after tax view, with a Copy button.
+- **Months:** swipe the calendar, use the arrows, or tap the month name to pick one. Tap a day for its figures.
 - **Front page:** the gross total, with **Monthly summary** for the breakdown and your payslip figures.
-- **Pay month:** basic pay for that month, plus overtime from the month before, plus leave. All before tax.
+- **Pay:** basic pay for that month, plus overtime from the month before, plus leave. All before tax.
 - **Payslip gross:** type your payslip figure to see the difference. It is saved in the **payslip log**.
 - **Query report:** shows a report for payroll, broken down by week, with the rates and rules used. Hours over
   the target are green, under are red, and exactly on it are black. Save it with **Download PDF**, or through your
   browser menu (**Share**, then **Save as PDF**). Use a browser tab for this: saving may not work from a home screen icon.
-- **List / Calendar:** green days are a full shift or more, yellow are under. A night shift shows on the day it started.
+- **Calendar:** green days are a full shift or more, yellow are under. A night shift shows on the day it started.
 - **Week buttons:** green if the week met its hours, yellow if under. Tap for hours and earnings.
 - **Marking days:** choose Holiday, Sick, Bank holiday or Overtime shift. In the calendar, tap the day.
 - **A day's pay:** in the calendar, press and hold a day (or hover with a mouse). Let go to close it.
 
 ## Timesheets
-Tap a calendar day (or **Timesheet** in the list) to add a photo. Drag a box round the sheet and save. Zoom in to
+Tap a calendar day to add a photo. Drag a box round the sheet and save. Zoom in to
 check it's readable. Then mark it **Matches** or **Doesn't match** against the card times. The calendar shows 📷,
 ✓, ✗, or ? if the card times changed after you checked.
 Photos are removed 90 days after their day, except days marked **Doesn't match**.
