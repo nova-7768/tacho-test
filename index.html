@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tachograph Pay Estimator</title>
 <meta name="theme-color" content="#1b1036">
-<link rel="stylesheet" href="theme.css?v=19">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="theme.css?v=21">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 <h1>Tachograph Pay Estimator</h1>
@@ -126,10 +126,10 @@
   <div class="tabs"><button id="tabPay" aria-current="true">Pay</button><button id="tabSet">Settings</button></div>
 </nav>
 
-<script src="reader.js?v=19"></script>
-<script src="pay.js?v=19"></script>
-<script src="history.js?v=19"></script>
-<script src="project.js?v=19"></script>
+<script src="reader.js?v=21"></script>
+<script src="pay.js?v=21"></script>
+<script src="history.js?v=21"></script>
+<script src="project.js?v=21"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
@@ -438,7 +438,7 @@ const RATE_NAMES = {weekday_day: "Weekday day", weekday_night: "Weekday night", 
   weekend_night: "Weekend night", ot_weekday_day: "Overtime: weekday day", ot_weekday_night: "Overtime: weekday night",
   ot_weekend_day: "Overtime: weekend day", ot_weekend_night: "Overtime: weekend night", salary: "Weekly salary (£)"};
 const RULES = {pay_period: "Pay period ends", ot_rate: "Overtime priced at",standard_hours: "Standard hours per shift", guarantee: "Short shifts paid as standard",
-  break_minutes: "Unpaid break (minutes)", break_mode: "Break taken from", daily_rest_hours: "Rest that ends a shift (h)",
+  break_minutes: "Unpaid break, shifts over 6h (minutes)", full_day_from: "Shift length paid as a full day (h)", break_mode: "Break taken from", daily_rest_hours: "Rest that ends a shift (h)",
   weekly_rest_hours: "Rest that ends a week (h)", night_start: "Night rate starts (hour)", night_end: "Night rate ends (hour)",
   end_snap_mode: "Round finish times", projection: "Project rest of month", projection_average: "Projected shift length",
   full_week_leave_days: "Leave days in a row that make their own week", ot_mode: "Overtime counted", weekly_hours: "Weekly hours before overtime", week_mode: "Pay week", snap_mode: "Round start times", topup_band: "Short-shift top-up rate",
@@ -514,11 +514,11 @@ for (const [tab, section] of [["tabPay", "pay"], ["tabSet", "set"]]) $(tab).oncl
 };
 
 </script>
-<script src="notices.js?v=19"></script>
-<script src="calendar.js?v=19"></script>
-<script src="week.js?v=19"></script>
-<script src="report.js?v=19"></script>
-<script src="photos.js?v=19"></script>
-<script src="extras.js?v=19"></script>
+<script src="notices.js?v=21"></script>
+<script src="calendar.js?v=21"></script>
+<script src="week.js?v=21"></script>
+<script src="report.js?v=21"></script>
+<script src="photos.js?v=21"></script>
+<script src="extras.js?v=21"></script>
 </body>
 </html>

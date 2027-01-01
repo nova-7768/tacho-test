@@ -78,7 +78,10 @@
       const h = Number(hourFmt.format(t));
       slots.push({t, band: h >= s.night_end && h < s.night_start ? "day" : "night"});
     }
-    const need = Math.min(Math.floor(s.break_minutes / 15), slots.length), out = new Set();
+    // Unpaid break by shift length before the break: none up to 6h, the full break above.
+    const total = slots.length / 4, fullFrom = s.full_day_from ?? 6;
+    const minutes = total <= fullFrom ? 0 : s.break_minutes;
+    const need = Math.min(Math.floor(minutes / 15), slots.length), out = new Set();
     const take = list => { for (const i of list) if (out.size < need) out.add(i); };
     const all = slots.map((_, i) => i);
     if (s.break_mode === "actual_rest") {
@@ -94,6 +97,7 @@
     return {...shift, start, end, date, month: periodOf(date, s),
       dayType: weekday === 6 || weekday === 0 ? "weekend" : "weekday",
       paid: slots.filter((_, i) => !out.has(i)),
+      fullDay: total >= fullFrom,   // long enough to be paid as a standard day
       borderline: borderline(shift.rawStart, s.snap_mode) || endBorderline(shift.rawEnd, endMode)};
   }
 
@@ -189,8 +193,9 @@
       const normalShifts = week.filter(x => !x.otShift);
       const worked = normalShifts.reduce((n, x) => n + x.paid.length, 0);
       const short = normalShifts.reduce((n, x) => n + Math.max(0, std - x.paid.length), 0);
+      const topUps = normalShifts.reduce((n, x) => n + (x.fullDay ? Math.max(0, std - x.paid.length) : 0), 0);
       // Weekly: top up only if the week as a whole is short of a standard day per shift.
-      let topUpLeft = !s.guarantee ? 0 : !weekly ? short
+      let topUpLeft = !s.guarantee ? 0 : !weekly ? topUps
         : worked > weekLimit ? 0 : Math.max(0, normalShifts.length * std - worked);
       // Daily: time short of a standard day is taken out of the week's earliest overtime.
       let absorb = !weekly && s.guarantee ? short : 0;
@@ -216,7 +221,7 @@
         const normal = sh.paid.slice(0, cut);
         const used = cancelled.get(sh) || 0;
         const over = sh.paid.slice(cut, sh.paid.length - used);
-        const topUp = sh.otShift ? 0 : Math.min(topUpLeft, Math.max(0, std - sh.paid.length));
+        const topUp = sh.otShift || !sh.fullDay ? 0 : Math.min(topUpLeft, Math.max(0, std - sh.paid.length));
         topUpLeft -= topUp;
         const main = sh.paid.filter(x => x.band === "night").length * 2 >= sh.paid.length ? "night" : "day";
         const standardPay = normal.reduce((n, x) => n + rate(x.band) / 4, 0)

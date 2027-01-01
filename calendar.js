@@ -31,9 +31,12 @@ function dayInfo(date, found, off) {
 // Above the day, so a finger doesn't cover it. Goes below only if there is no room above.
 function showDayPop(cell, date, found, off) {
   dayInfo(date, found, off);
+  placePop(cell);
+}
+function placePop(anchor) {
   const pop = $("dayPop");
   pop.hidden = false;
-  const at = cell.getBoundingClientRect(), size = pop.getBoundingClientRect();
+  const at = anchor.getBoundingClientRect(), size = pop.getBoundingClientRect();
   const left = Math.min(Math.max(8, at.left + at.width / 2 - size.width / 2), document.documentElement.clientWidth - size.width - 8);
   const above = at.top - size.height - 10;
   pop.style.left = left + "px";
@@ -56,15 +59,10 @@ function openDayMenu(date) {
   $("dayDlg").showModal();
 }
 
-function dayEvents(cell, date, found, off) {
+// Press and hold (touch) or hover (mouse).
+function holdEvents(cell, show) {
   let timer, held = false, startX, startY;
-  const show = () => showDayPop(cell, date, found, off);
   const stop = () => { clearTimeout(timer); hideDayPop(); };
-
-  cell.tabIndex = 0;
-  cell.setAttribute("role", "button");
-  cell.setAttribute("aria-label", "Mark " + date);
-
   cell.addEventListener("touchstart", e => {
     held = false;
     ({clientX: startX, clientY: startY} = e.touches[0]);
@@ -82,6 +80,14 @@ function dayEvents(cell, date, found, off) {
 
   cell.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") show(); });
   cell.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hideDayPop(); });
+}
+
+function dayEvents(cell, date, found, off) {
+  holdEvents(cell, () => showDayPop(cell, date, found, off));
+
+  cell.tabIndex = 0;
+  cell.setAttribute("role", "button");
+  cell.setAttribute("aria-label", "Mark " + date);
   cell.addEventListener("click", () => openDayMenu(date));
   cell.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDayMenu(date); } });
 }

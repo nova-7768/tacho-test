@@ -15,6 +15,8 @@ Your card file and everything you enter stay on your phone. Nothing is uploaded.
 Add new downloads any time. Days already stored are not duplicated.
 
 ## Pay tab
+- **Shift rules:** no break up to 6 hours, 45 minutes above. A shift of 6 hours or more is paid as 9; time short comes off that week's overtime.
+- **Tax year:** hold a blue total for a rough before and after tax view.
 - **Front page:** the gross total, with **Monthly summary** for the breakdown and your payslip figures.
 - **Pay month:** basic pay for that month, plus overtime from the month before, plus leave. All before tax.
 - **Payslip gross:** type your payslip figure to see the difference. It is saved in the **payslip log**.
@@ -45,7 +47,7 @@ The query report never includes guesses. Projection can be turned off in Setting
 
 ## How pay is worked out (default rules)
 - Every screen and the query report show day rate and night rate hours separately, for basic and overtime.
-- A 45 minute unpaid break comes off each shift. Start times are rounded to the nearest 15 minutes, finish times up to the next 15.
+- Unpaid break depends on shift length (see Shift rules above). Start times are rounded to the nearest 15 minutes, finish times up to the next 15.
 - Pay weeks run Sunday to Saturday. Tick your **normal week** at first launch (change it in Settings). A shift outside it
   shows **?**: choose swap (counts in the replaced day's week), extra shift or overtime shift.
 - **Tax year** shows gross pay since 23 August and a projection to 5 April.

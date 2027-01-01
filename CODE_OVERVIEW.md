@@ -1,4 +1,4 @@
-# Code overview (V0.17 BETA)
+# Code overview (V0.18.1 BETA)
 
 A static web app: no server, no build step, no third-party libraries.
 
@@ -67,3 +67,5 @@ Shifts and pay are never stored. They are recalculated from activity each time, 
 | 0.15 BETA | 3rd Friday pay periods, weekly salary, overtime at the week's night rate, payslip salary and overtime comparison, adjustments |
 | 0.16 BETA | Normal week and swaps, Sunday to Saturday weeks, tax year pay, Calendar button on the left |
 | 0.17 BETA | Front page shows the gross total, summary moved to a popup, one overtime line, view buttons under the calendar |
+| 0.18 BETA | Break depends on shift length, full day from 6h, full-year figure with tax and take-home popup |
+| 0.18.1 BETA | One break rule: 45 minutes on shifts over 6h, none otherwise |

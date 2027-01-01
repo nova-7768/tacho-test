@@ -81,35 +81,81 @@ $("changeWeek").onclick = openWeekSetup;
 /* ---------- Tax year (6 April to 5 April, by pay date) ---------- */
 const FIRST_PAY_MONTH = "2026-09";   // first payslip on the 23 August rates
 
+// England, Wales and Northern Ireland, 2026/27. No pension or student loan.
+function deductions(gross) {
+  const allowance = Math.max(0, 12570 - Math.max(0, gross - 100000) / 2), taxable = Math.max(0, gross - allowance);
+  const tax = 0.2 * Math.min(taxable, 37700) + 0.4 * Math.max(0, Math.min(taxable, 125140) - 37700) + 0.45 * Math.max(0, taxable - 125140);
+  const ni = 0.08 * Math.max(0, Math.min(gross, 50270) - 12570) + 0.02 * Math.max(0, gross - 50270);
+  return {tax, ni};
+}
+
+// Hold or hover a total to see it before and after tax.
+function taxPop(tr, title, gross, overtime, taxed, extra = []) {
+  const show = () => {
+    const box = $("dayPop");
+    box.replaceChildren(el("b", title));
+    for (const text of ["Salary: " + gbp(gross - overtime), "Overtime: " + gbp(overtime), "Before tax: " + gbp(gross),
+      "Income tax: about " + gbp(taxed.tax), "National Insurance: about " + gbp(taxed.ni)]) box.append(el("div", text));
+    const net = el("div", "After tax: about " + gbp(gross - taxed.tax - taxed.ni)); net.className = "total"; box.append(net);
+    for (const text of extra) { const d = el("div", text); d.className = "soft"; box.append(d); }
+    placePop(tr);
+  };
+  tr.classList.add("holds"); tr.tabIndex = 0;
+  holdEvents(tr, show);
+  tr.addEventListener("focus", show); tr.addEventListener("blur", hideDayPop);
+}
+
 function renderYtd(shifts, paidLeave) {
   const today = Pay.localDate(Date.now()), y = Number(today.slice(0, 4)) - (today.slice(5) < "04-06" ? 1 : 0);
   const c = cfg(), now = Pay.periodOf(today, c.settings);
-  // Average overtime hours per worked week since the 23 August rates, from the card only.
+  // Average overtime hours per worked week: since 23 August in the first year, then since 6 April.
+  // In April there is too little to go on, so January to March is used.
+  let from = y === 2026 ? "2026-08-23" : y + "-04-06", to = today;
+  if (y > 2026 && today < y + "-05-01") { from = y + "-01-01"; to = y + "-04-05"; }
   const real = Pay.calculate(card.periods, c, paidLeave.filter(l => l.date <= today), otDays)
-    .filter(x => x.date >= "2026-08-23" && x.date <= today);
+    .filter(x => x.date >= from && x.date <= to);
   const weeks = new Set(real.map(x => x.week)).size;
   const average = weeks ? real.filter(x => !x.otShift).reduce((n, x) => n + x.overtimeHours, 0) / weeks : 0;
   const saturday = c.settings.ot_rate === "week_night" && usualDays(today)?.includes(6);
-  let slips = 0, estimated = 0, projected = 0;
+  const ratesOn = d => c.rates[Object.keys(c.rates).sort().filter(f => f <= d).pop()];
+  const otRate = d => Number(ratesOn(d)?.[saturday ? "ot_weekend_night" : "ot_weekday_night"] || 0);
+  let slips = 0, estimated = 0, projected = 0, otSoFar = 0, otLater = 0;
   for (let i = 0; i < 12; i++) {
     const m = new Date(Date.UTC(y, 3 + i, 1)).toISOString().slice(0, 7);
     if (m < FIRST_PAY_MONTH) continue;
-    if (payslips[m]?.gross != null) slips += payslips[m].gross;
-    else if (m < now) estimated += Pay.month(shifts, paidLeave, m, c, adjust[m] || 0).expected;
-    else if (m === now) projected += Pay.month(shifts, paidLeave, m, c, adjust[m] || 0).expected;   // not paid yet
+    const month = () => Pay.month(shifts, paidLeave, m, c, adjust[m] || 0);
+    if (payslips[m]?.gross != null) { slips += payslips[m].gross; otSoFar += payslips[m].ot ?? month().brought; }
+    else if (m < now) { const r = month(); estimated += r.expected; otSoFar += r.brought; }
+    else if (m === now) { const r = month(); projected += r.expected; otLater += r.brought; }   // not paid yet
     else {
-      const salary = Pay.salaryFor(m, c), end = Pay.periodRange(m, c.settings).to;
-      const rates = c.rates[Object.keys(c.rates).sort().filter(f => f <= end).pop()];
-      const rate = Number(rates?.[saturday ? "ot_weekend_night" : "ot_weekday_night"] || 0);
-      projected += salary.total + average * salary.count * rate;
+      const salary = Pay.salaryFor(m, c), ot = average * salary.count * otRate(Pay.periodRange(m, c.settings).to);
+      projected += salary.total + ot; otLater += ot;
     }
   }
+  // Twelve months on today's rates and the same average overtime.
+  const yearSalary = 52 * Number(ratesOn(today)?.salary || 0), yearOt = 52 * average * otRate(today);
+  const year = yearSalary + yearOt, full = deductions(year);
+  // Part-year figures take the same share of tax as the full year.
+  const share = g => year ? {tax: full.tax * g / year, ni: full.ni * g / year} : {tax: 0, ni: 0};
+  const partNote = ["Taxed at the full-year average share."];
   $("ytdTitle").textContent = "Tax year " + y + "/" + String(y + 1).slice(2) + (y === 2026 ? ", since 23 August" : "");
   $("ytd").replaceChildren();
   row($("ytd"), ["Payslips entered (gross)", gbp(slips)]);
   row($("ytd"), ["Estimated, no payslip entered", gbp(estimated)]);
-  row($("ytd"), ["Year to date", gbp(slips + estimated)]).className = "total";
+  const sofar = row($("ytd"), ["Year to date", gbp(slips + estimated)]);
   row($("ytd"), ["Projected, rest of tax year", gbp(projected)]);
-  row($("ytd"), ["Projected total", gbp(slips + estimated + projected)]).className = "total";
-  $("ytdNote").textContent = "Projection uses an average of " + average.toFixed(2) + " overtime hours a week.";
+  const total = slips + estimated + projected, end = row($("ytd"), ["Projected total", gbp(total)]);
+  sofar.className = end.className = "total";
+  taxPop(sofar, "Year to date", slips + estimated, otSoFar, share(slips + estimated), partNote);
+  taxPop(end, "Projected total", total, otSoFar + otLater, share(total), partNote);
+  if (yearSalary) {
+    const tr = row($("ytd"), ["Full year at current pay", gbp(year)]);
+    tr.className = "total";
+    const keep = year > 100000 ? null : otRate(today) * (year > 50270 ? 0.58 : 0.72);
+    taxPop(tr, "Full year at current pay", year, yearOt, full,
+      ["About " + gbp((year - full.tax - full.ni) / 12) + " a month on average. 4-week pay months are lower."]
+        .concat(keep ? ["Each extra overtime hour: about " + gbp(keep) + " after tax."] : []));
+  }
+  $("ytdNote").textContent = "Projection uses an average of " + average.toFixed(2) + " overtime hours a week. Hold a blue total for tax and take-home. "
+    + "Tax is a guide: 2026/27 rates, not Scotland, no pension or student loan.";
 }
