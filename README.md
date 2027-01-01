@@ -18,7 +18,8 @@ Add new downloads any time. Days already stored are not duplicated.
 - **Shift rules:** no break up to 6 hours, 45 minutes above. A shift of 6 hours or more is paid as 9; time short comes off that week's overtime.
 - **Tax year:** tap a blue total for a rough before and after tax view, with a Copy button.
 - **Months:** swipe the calendar, use the arrows, or tap the month name to pick one. Tap a day for its figures.
-- **Front page:** the gross total, with **Monthly summary** for the breakdown and your payslip figures.
+- **Front page:** the pay total (tap it for the monthly summary), the next thing to answer, and the calendar.
+- **Reading:** Settings has a **Text size** choice. Warnings fold into one **notes** line.
 - **Pay:** basic pay for that month, plus overtime from the month before, plus leave. All before tax.
 - **Payslip gross:** type your payslip figure to see the difference. It is saved in the **payslip log**.
 - **Query report:** shows a report for payroll, broken down by week, with the rates and rules used. Hours over

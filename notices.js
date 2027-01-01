@@ -13,4 +13,12 @@ function noticeBox(notice) {
   return box;
 }
 const isActive = notice => notice.keys.some(k => !silenced.has(k));
-function showNotices(list, where = "notices") { $(where).replaceChildren(...list.filter(isActive).map(noticeBox)); }
+function showNotices(list, where = "notices") {
+  const boxes = list.filter(isActive).map(noticeBox), target = $(where);
+  if (where !== "notices" || !boxes.length) return target.replaceChildren(...boxes);
+  // The main screen folds its warnings into one line.
+  const fold = el("details"), open = target.querySelector("details")?.open;
+  fold.open = !!open;
+  fold.append(el("summary", boxes.length + (boxes.length === 1 ? " note" : " notes")), ...boxes);
+  target.replaceChildren(fold);
+}

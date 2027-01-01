@@ -20,7 +20,12 @@ function renderQueryCount(m) {
   const worked = workedDates();
   let n = 0;
   for (let d = m + "-01"; d.startsWith(m); d = shiftDay(d, 1)) if (needsAnswer(d, worked)) n++;
-  $("queries").textContent = n ? n + " day(s) marked ? in the calendar need an answer. Tap each one." : "";
+  const box = $("queries");
+  let firstDay = null;
+  for (let d = m + "-01"; !firstDay && d.startsWith(m); d = shiftDay(d, 1)) if (needsAnswer(d, worked)) firstDay = d;
+  box.hidden = !n;
+  box.textContent = n ? "Next: " + n + (n === 1 ? " day needs an answer ›" : " days need an answer ›") : "";
+  box.onclick = () => openDayMenu(firstDay);
 }
 
 function renderQuery(date) {
@@ -72,7 +77,7 @@ $("weekSave").onclick = () => {
   if (!days.length) return;
   const from = normalWeek.length ? $("weekFrom").value || Pay.localDate(Date.now()) : "2000-01-01";
   normalWeek = normalWeek.filter(w => w.from < from).concat({from, days});
-  store.set("week", normalWeek);
+  store.set("week", normalWeek); setTimeout(toast);
   $("weekSetup").close(); renderPay();
 };
 $("weekLater").onclick = () => $("weekSetup").close();
