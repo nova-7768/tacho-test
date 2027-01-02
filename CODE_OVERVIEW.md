@@ -76,3 +76,4 @@ Shifts and pay are never stored. They are recalculated from activity each time, 
 | 0.20 BETA | Accessibility: next step line, folded notes, six calendar rows, spoken day labels, symbols and key, plain amounts, Saved message, text size. Tap total for summary, after tax in summary |
 | 0.21 BETA | What's new pop-up, backup tickboxes, one Data section, delete pay and photo data, ▴ on days over a full shift, overtime shifts not marked |
 | 0.21.1 BETA | Smaller matching arrows, calendar hours no longer cut off, payslip log fits its card |
+| 0.21.2 BETA | Calendar day: date, hours and drawn symbol on separate centred lines; circle for a full shift; pop-ups fit the screen |
