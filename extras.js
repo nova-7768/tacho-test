@@ -1,6 +1,6 @@
 // Backup and restore, payslip log, download reminder and startup.
 // Shares the page's variables: shared, mine, leave, otDays, saved, payslips.
-const APP_VERSION = "0.20 BETA";
+const APP_VERSION = "0.21 BETA";
 const REMINDER_DAYS = 28;
 const ukDate = d => d.split("-").reverse().join("/");
 
@@ -26,9 +26,12 @@ async function download(name, data, type) {
 }
 
 /* ---------- Backup and restore ---------- */
-function makeBackup() {
-  return {app: "tachograph-pay-estimator", format: 1, made: new Date().toISOString(),
-    history: saved, leave, otDays, plans, payslips, mine, matches, silenced: [...silenced], adjust, cutoffs, week: normalWeek, swaps, extras};
+const PARTS = {card: "card history and marked days", rates: "pay rates and rules", slips: "payslip log", photos: "timesheet photos"};
+function makeBackup(parts) {
+  const all = {card: {history: saved, leave, otDays, plans, swaps, extras},
+    rates: {mine, week: normalWeek, cutoffs, silenced: [...silenced]},
+    slips: {payslips, adjust}, photos: {matches, photos: {}}};
+  return Object.assign({app: "tachograph-pay-estimator", format: 1, made: new Date().toISOString(), parts}, ...parts.map(p => all[p]));
 }
 
 // Throws unless the file looks like one of our backups.
@@ -39,6 +42,14 @@ function checkBackup(b) {
   const money = v => Number.isFinite(v) && v >= 0;
   const kinds = ["Rest", "Availability", "Work", "Driving", "Unknown"];
   if (!obj(b) || b.app !== "tachograph-pay-estimator" || b.format !== 1) bad();
+  // Backups made before 0.21 hold everything, and the oldest have no photos.
+  b.parts ??= ["card", "rates", "slips", ...("photos" in b ? ["photos"] : [])];
+  if (!Array.isArray(b.parts) || !b.parts.length || !b.parts.every(p => Object.hasOwn(PARTS, p))) bad();
+  // Fill in the parts that were left out, so the checks below pass. They are never restored.
+  if (!b.parts.includes("card")) Object.assign(b, {history: null, leave: [], otDays: [], plans: {}, swaps: {}, extras: []});
+  if (!b.parts.includes("rates")) Object.assign(b, {mine: {settings: {}, rates: {}}, week: [], cutoffs: {}, silenced: []});
+  if (!b.parts.includes("slips")) Object.assign(b, {payslips: {}, adjust: {}});
+  if (!b.parts.includes("photos")) Object.assign(b, {photos: {}, matches: {}});
   const h = b.history;
   if (h !== null && !(obj(h) && typeof h.card === "string" && Number.isFinite(h.end) && obj(h.days) &&
       Object.entries(h.days).every(([day, list]) => /^\d+$/.test(day) && Array.isArray(list) && list.every(p =>
@@ -62,32 +73,47 @@ function checkBackup(b) {
 const asText = blob => new Promise((ok, fail) => {
   const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => fail(r.error); r.readAsDataURL(blob);
 });
-$("backup").onclick = async () => {
-  const backup = makeBackup();
-  backup.photos = {};
+async function saveBackup(parts) {
+  const backup = makeBackup(parts);
   try {
-    for (const date of photoIndex.keys()) backup.photos[date] = await asText(await getPhoto(date));
-  } catch { $("msg").textContent = "Couldn't add the photos to the backup."; return; }
+    if (parts.includes("photos")) for (const date of photoIndex.keys()) backup.photos[date] = await asText(await getPhoto(date));
+  } catch { toast("Couldn't add the photos"); return; }
   download("tacho-pay-backup-" + Pay.localDate(Date.now()) + ".json", JSON.stringify(backup), "application/json");
+}
+$("openBackup").onclick = () => $("backupDlg").showModal();
+$("backupNo").onclick = () => $("backupDlg").close();
+$("backup").onclick = async () => {
+  const parts = [...document.querySelectorAll("[data-part]:checked")].map(x => x.dataset.part);
+  if (!parts.length) return toast("Tick at least one box");
+  await saveBackup(parts);
+  $("backupDlg").close();
 };
+$("payBackup").onclick = () => saveBackup(["rates", "slips", "photos"]);
 
 $("restore").onchange = async e => {
   const file = e.target.files[0];
   if (!file) return;
   try {
     const b = checkBackup(JSON.parse(await file.text()));
-    if (!confirm("Replace everything stored on this phone with this backup?")) return;
-    saved = b.history; leave = b.leave; otDays = b.otDays; payslips = b.payslips; plans = b.plans; mine = b.mine;
-    for (const [key, value] of [["history", saved], ["leave", leave], ["otDays", otDays],
-      ["payslips", payslips], ["plans", plans], ["mine2", mine]]) store.set(key, value);
-    adjust = b.adjust; cutoffs = b.cutoffs; store.set("adjust", adjust); store.set("cutoffs", cutoffs);
-    normalWeek = b.week; swaps = b.swaps; extras = b.extras; store.set("week", normalWeek); saveKinds();
-    matches = b.matches; silenced = new Set(b.silenced);
-    store.set("matches", matches); store.set("silenced", b.silenced);
-    for (const date of [...photoIndex.keys()]) await removePhoto(date);
-    for (const [date, text] of Object.entries(b.photos)) {
-      const [head, data] = text.split(",");
-      await putPhoto(date, new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))], {type: head.slice(5, head.indexOf(";"))}));
+    if (!confirm("Replace these on this phone with the backup: " + b.parts.map(p => PARTS[p]).join(", ") + "?")) return;
+    const has = p => b.parts.includes(p);
+    const keep = (key, value) => store.set(key, value);
+    if (has("card")) {
+      saved = b.history; leave = b.leave; otDays = b.otDays; plans = b.plans; swaps = b.swaps; extras = b.extras;
+      keep("history", saved); keep("leave", leave); keep("otDays", otDays); keep("plans", plans); saveKinds();
+    }
+    if (has("rates")) {
+      mine = b.mine; normalWeek = b.week; cutoffs = b.cutoffs; silenced = new Set(b.silenced);
+      keep("mine2", mine); keep("week", normalWeek); keep("cutoffs", cutoffs); keep("silenced", b.silenced);
+    }
+    if (has("slips")) { payslips = b.payslips; adjust = b.adjust; keep("payslips", payslips); keep("adjust", adjust); }
+    if (has("photos")) {
+      matches = b.matches; keep("matches", matches);
+      for (const date of [...photoIndex.keys()]) await removePhoto(date);
+      for (const [date, text] of Object.entries(b.photos)) {
+        const [head, data] = text.split(",");
+        await putPhoto(date, new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))], {type: head.slice(5, head.indexOf(";"))}));
+      }
     }
     renderPhotoInfo(); renderSettings(); $("month").replaceChildren(); showData(); renderLog();
     $("tabPay").click();
@@ -172,6 +198,6 @@ if ("serviceWorker" in navigator) {
 }
 
 fetch("defaults.json").then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(d => {
-  try { shared = d; mine.settings ??= {}; mine.rates ??= {}; renderSettings(); showData(); renderLog(); if (!normalWeek.length) openWeekSetup(); }
+  try { shared = d; mine.settings ??= {}; mine.rates ??= {}; renderSettings(); showData(); renderLog(); if (!normalWeek.length) openWeekSetup(); checkVersion(); }
   catch (e) { $("msg").textContent = "Something went wrong showing your data: " + e.message; }
 }, () => { $("msg").textContent = "Couldn't load defaults.json. Check it was uploaded."; $("pick").disabled = true; });

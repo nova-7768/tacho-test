@@ -25,7 +25,7 @@ Add new downloads any time. Days already stored are not duplicated.
 - **Query report:** shows a report for payroll, broken down by week, with the rates and rules used. Hours over
   the target are green, under are red, and exactly on it are black. Tap **Print**, then choose **Save as PDF**
   and **Landscape**. Use a browser tab for this: printing may not work from a home screen icon.
-- **Calendar:** green days are a full shift or more, yellow are under. A night shift shows on the day it started.
+- **Calendar:** green days with ▲ are over a full shift, plain green are a full shift, and yellow with ▼ are under. Overtime shifts aren't marked over or under. A night shift shows on the day it started.
 - **Week buttons:** green if the week met its hours, yellow if under. Tap for hours and earnings.
 - **Marking days:** choose Holiday, Sick, Bank holiday or Overtime shift. In the calendar, tap the day.
 - **A day's pay:** in the calendar, press and hold a day (or hover with a mouse). Let go to close it.
@@ -73,7 +73,10 @@ All of these can be changed in **Settings**. Your changes apply only to your pho
 - **Download a backup** (Settings) now and then. Your card only holds a limited period.
 - Clearing browser data, or setting your browser to delete data when it closes, removes your history.
 - A backup holds your work history and pay figures. Don't share it.
-- **Clear cache** removes history and marked days. It keeps rates and the payslip log.
+- **Delete card data** removes history and marked days. It keeps rates and the payslip log.
+- **Delete pay and photo data** removes rates, rules, normal week, payslip log and timesheet photos.
+- A backup has a tickbox for each part. Restoring replaces only the parts in the file.
+- **What's new** appears after an update. You can open it again in Settings.
 - A yellow warning appears when your newest record is more than 28 days old.
 
 ## Offline use

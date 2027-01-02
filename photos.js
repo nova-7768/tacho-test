@@ -42,6 +42,7 @@ async function cleanPhotos() {
 function renderPhotoInfo() {
   const size = [...photoIndex.values()].reduce((a, b) => a + b, 0);
   $("photoInfo").textContent = photoIndex.size + " stored, " + (size / 1048576).toFixed(1) + " MB.";
+  $("photoPart").textContent = "Timesheet photos (" + (size / 1048576).toFixed(1) + " MB)";
 }
 function photosChanged() { renderPhotoInfo(); renderPay(); }
 

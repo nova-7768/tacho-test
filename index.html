@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tachograph Pay Estimator</title>
 <meta name="theme-color" content="#1b1036">
-<link rel="stylesheet" href="theme.css?v=24">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="theme.css?v=25">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <h1>Tachograph Pay Estimator</h1>
@@ -36,7 +36,7 @@
     </div>
     <div id="notices" role="status"></div>
     <div id="calMore" class="card">
-    <p><small><span class="key met">Green</span> a full shift or more. <span class="key under">▼ Yellow</span> under. <span class="key projected">≈ Purple</span> a guess.<br>
+    <p><small><span class="key met">▲ Green</span> over a full shift. <span class="key met">Green</span> a full shift. <span class="key under">▼ Yellow</span> under. <span class="key projected">≈ Purple</span> a guess.<br>
     ? needs an answer. ⇄ swapped shift. + extra shift. OT overtime shift.<br>
     📷 timesheet photo. ✓ it matches. ✗ it does not. ! check it again.<br>
     Hours are after the break. A night shift shows on the day it started.<br><b>Tap a day</b> to mark it. <b>Hold</b> (or hover) to see its pay. <b>Swipe</b> to change month.</small></p>
@@ -57,6 +57,7 @@
 
 <section id="set" hidden>
   <p id="version"></p>
+  <p><button id="showNews">What's new</button></p>
   <p>Changes are saved on this phone only. Changed boxes are outlined.</p>
   <div id="rates"></div>
   <p><label>New rates from <input type="date" id="newFrom"></label><button id="addRates">Add pay rise</button></p>
@@ -72,14 +73,17 @@
   <fieldset><legend>Silenced warnings</legend>
     <button id="unsilence">Show silenced warnings again</button>
   </fieldset>
-  <fieldset><legend>Backup</legend>
-    <p><small>Saves your history, marked days, payslip log, timesheet photos and own settings to a file. Keep it private.</small></p>
-    <button id="backup">Download backup</button>
+  <fieldset><legend>Data</legend>
+    <h3>Back up</h3>
+    <button id="openBackup">Create backup</button>
+    <h3>Restore</h3>
+    <p><small>Replaces only what is in the backup file.</small></p>
     <label>Restore from a backup <input type="file" id="restore" accept=".json,application/json"></label>
-  </fieldset>
-  <fieldset><legend>Stored data</legend>
-    <p><small>Removes saved card history and marked days from this phone. Pay rates, rules, the payslip log and timesheet photos are kept.</small></p>
-    <button id="clear" class="danger">Clear cache</button>
+    <h3>Delete</h3>
+    <p><small>Card history and marked days.</small></p>
+    <button id="clear" class="danger">Delete card data</button>
+    <p><small>Pay rates, rules, normal week, payslip log and timesheet photos.</small></p>
+    <button id="clearPay" class="danger">Delete pay and photo data</button>
   </fieldset>
   <fieldset><legend>For the person who shares this app</legend>
     <p>Saves what you see here as a new <code>defaults.json</code>. Upload it to GitHub to make it everyone's default. Anyone can read that file.</p>
@@ -117,9 +121,23 @@
 
 <dialog id="weekDlg"><h2 id="weekTitle"></h2><table><tbody id="weekBody"></tbody></table><p><small id="weekNote"></small></p><form method="dialog"><button>Close</button></form></dialog>
 
-<dialog id="clearDlg"><h2>Clear stored data?</h2>
+<dialog id="clearDlg"><h2>Delete card data?</h2>
   <p>This removes all saved card history and every marked day. Your payslip log is kept. It can't be undone.</p>
   <div class="tabs"><button id="clearNo">Cancel</button><button id="clearYes" class="danger" disabled>Wait 3s</button></div></dialog>
+
+<dialog id="clearPayDlg"><h2>Delete pay and photo data?</h2>
+  <p>This removes your pay rates, rules, normal week, payslip log and timesheet photos. Card history and marked days are kept. It can't be undone.</p>
+  <p><b>Back up first.</b></p>
+  <button id="payBackup">Download a backup of these</button>
+  <div class="tabs"><button id="payNo">Cancel</button><button id="payYes" class="danger" disabled>Wait 3s</button></div></dialog>
+<dialog id="backupDlg"><h2>Create backup</h2>
+  <p><small>Tick what to save. Keep the file private.</small></p>
+  <label class="tick"><input type="checkbox" data-part="card" checked> Card history and marked days</label>
+  <label class="tick"><input type="checkbox" data-part="rates" checked> Pay rates, rules and normal week</label>
+  <label class="tick"><input type="checkbox" data-part="slips" checked> Payslip log and adjustments</label>
+  <label class="tick"><input type="checkbox" data-part="photos" checked> <span id="photoPart">Timesheet photos</span></label>
+  <div class="tabs"><button id="backupNo">Cancel</button><button id="backup">Download backup</button></div></dialog>
+<dialog id="newsDlg"><h2>What's new</h2><div id="news"></div><form method="dialog"><button>Close</button></form></dialog>
 
 <div id="dayPop" role="tooltip" hidden></div>
 <dialog id="dayDlg"><h2 id="dayTitle"></h2><div id="dayChoices"></div><div id="dayPay"></div><div id="dayQuery"></div><div id="daySheet"></div><form method="dialog"><button>Close</button></form></dialog>
@@ -134,10 +152,11 @@
   <div class="tabs"><button id="tabPay" aria-current="true">Pay</button><button id="tabSet">Settings</button></div>
 </nav>
 
-<script src="reader.js?v=24"></script>
-<script src="pay.js?v=24"></script>
-<script src="history.js?v=24"></script>
-<script src="project.js?v=24"></script>
+<script src="changelog.js?v=25"></script>
+<script src="reader.js?v=25"></script>
+<script src="pay.js?v=25"></script>
+<script src="history.js?v=25"></script>
+<script src="project.js?v=25"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
@@ -326,12 +345,14 @@ function renderCalendar(m, shifts) {
     const date = m + "-" + String(n).padStart(2, "0");
     td.append(el("div", String(n)));
     const found = shifts.filter(x => x.date === date);
+    const off = leave.find(l => l.date === date), ot = otDays.includes(date);
     if (found.length) {
       const hours = found.reduce((t, x) => t + x.hours, 0);
-      td.className = found.some(x => x.projected) ? "projected" : hours >= cfg().settings.standard_hours ? "met" : "under";
-      td.append(el("small", (td.className === "under" ? "▼" : td.className === "projected" ? "≈" : "") + hours.toFixed(2) + "h"));
+      const std = cfg().settings.standard_hours, guess = found.some(x => x.projected);
+      // Overtime shifts are extra to the normal week, so they aren't marked over or under.
+      td.className = guess ? "projected" : ot ? "marked" : hours >= std ? "met" : "under";
+      td.append(el("small", (guess ? "≈" : ot ? "" : hours > std ? "▲" : hours < std ? "▼" : "") + hours.toFixed(2) + "h"));
     }
-    const off = leave.find(l => l.date === date), ot = otDays.includes(date);
     if (off) td.append(el("small", off.type === "Bank holiday" ? "Bank" : off.type));
     if (ot) td.append(el("small", "OT shift"));
     if ((off || ot) && !found.length) td.classList.add("marked");
@@ -382,17 +403,19 @@ $("pick").onchange = async e => {
 };
 
 let countdown;
-$("clear").onclick = () => {
+// Delete buttons stay locked for 3 seconds, so a double tap can't delete anything.
+function armDelete(dialog, yes) {
   let left = 3;
-  const yes = $("clearYes");
   clearInterval(countdown);
   yes.disabled = true; yes.textContent = "Wait " + left + "s";
   countdown = setInterval(() => {
     if (--left > 0) { yes.textContent = "Wait " + left + "s"; return; }
-    clearInterval(countdown); yes.disabled = false; yes.textContent = "Clear";
+    clearInterval(countdown); yes.disabled = false; yes.textContent = "Delete";
   }, 1000);
-  $("clearDlg").showModal();
-};
+  $(dialog).showModal();
+}
+$("clear").onclick = () => armDelete("clearDlg", $("clearYes"));
+$("clearPay").onclick = () => armDelete("clearPayDlg", $("payYes"));
 const setTextSize = v => document.documentElement.style.setProperty("--font-size", v + "px");
 setTextSize(store.get("textSize", 16)); $("textSize").value = store.get("textSize", 16);
 $("textSize").onchange = () => { store.set("textSize", Number($("textSize").value)); setTextSize($("textSize").value); };
@@ -410,7 +433,20 @@ $("clearYes").onclick = () => {
   $("leave").textContent = ""; $("gross").value = ""; $("month").replaceChildren();
   showData();
   $("tabPay").click();
-  $("msg").textContent = "Stored data cleared.";
+  $("msg").textContent = "Card data deleted.";
+};
+$("payNo").onclick = () => $("clearPayDlg").close();
+$("clearPayDlg").onclose = () => clearInterval(countdown);
+$("payYes").onclick = async () => {
+  mine = {settings: {}, rates: {}}; payslips = {}; adjust = {}; cutoffs = {}; normalWeek = []; matches = {};
+  window.caches?.delete("tacho-pay-download");
+  for (const [key, value] of [["mine2", mine], ["payslips", {}], ["adjust", {}], ["cutoffs", {}], ["week", []], ["matches", {}]]) store.set(key, value);
+  $("clearPayDlg").close();
+  let failed = false;
+  try { for (const date of [...photoIndex.keys()]) await removePhoto(date); } catch { failed = true; }
+  renderPhotoInfo(); renderSettings(); $("gross").value = ""; showData(); renderLog();
+  $("tabPay").click();
+  $("msg").textContent = failed ? "Pay data deleted, but some photos couldn't be removed." : "Pay and photo data deleted.";
 };
 
 $("month").onchange = () => { $("gross").blur(); renderPay(); };
@@ -511,12 +547,12 @@ for (const [tab, section] of [["tabPay", "pay"], ["tabSet", "set"]]) $(tab).oncl
 };
 
 </script>
-<script src="notices.js?v=24"></script>
-<script src="calendar.js?v=24"></script>
-<script src="week.js?v=24"></script>
-<script src="months.js?v=24"></script>
-<script src="report.js?v=24"></script>
-<script src="photos.js?v=24"></script>
-<script src="extras.js?v=24"></script>
+<script src="notices.js?v=25"></script>
+<script src="calendar.js?v=25"></script>
+<script src="week.js?v=25"></script>
+<script src="months.js?v=25"></script>
+<script src="report.js?v=25"></script>
+<script src="photos.js?v=25"></script>
+<script src="extras.js?v=25"></script>
 </body>
 </html>
