@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tachograph Pay Estimator</title>
 <meta name="theme-color" content="#1b1036">
-<link rel="stylesheet" href="theme.css?v=25">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="theme.css?v=26">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 <h1>Tachograph Pay Estimator</h1>
@@ -36,7 +36,7 @@
     </div>
     <div id="notices" role="status"></div>
     <div id="calMore" class="card">
-    <p><small><span class="key met">▲ Green</span> over a full shift. <span class="key met">Green</span> a full shift. <span class="key under">▼ Yellow</span> under. <span class="key projected">≈ Purple</span> a guess.<br>
+    <p><small><span class="key met">▴ Green</span> over a full shift. <span class="key met">Green</span> a full shift. <span class="key under">▾ Yellow</span> under. <span class="key projected">≈ Purple</span> a guess.<br>
     ? needs an answer. ⇄ swapped shift. + extra shift. OT overtime shift.<br>
     📷 timesheet photo. ✓ it matches. ✗ it does not. ! check it again.<br>
     Hours are after the break. A night shift shows on the day it started.<br><b>Tap a day</b> to mark it. <b>Hold</b> (or hover) to see its pay. <b>Swipe</b> to change month.</small></p>
@@ -152,11 +152,11 @@
   <div class="tabs"><button id="tabPay" aria-current="true">Pay</button><button id="tabSet">Settings</button></div>
 </nav>
 
-<script src="changelog.js?v=25"></script>
-<script src="reader.js?v=25"></script>
-<script src="pay.js?v=25"></script>
-<script src="history.js?v=25"></script>
-<script src="project.js?v=25"></script>
+<script src="changelog.js?v=26"></script>
+<script src="reader.js?v=26"></script>
+<script src="pay.js?v=26"></script>
+<script src="history.js?v=26"></script>
+<script src="project.js?v=26"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
@@ -351,7 +351,7 @@ function renderCalendar(m, shifts) {
       const std = cfg().settings.standard_hours, guess = found.some(x => x.projected);
       // Overtime shifts are extra to the normal week, so they aren't marked over or under.
       td.className = guess ? "projected" : ot ? "marked" : hours >= std ? "met" : "under";
-      td.append(el("small", (guess ? "≈" : ot ? "" : hours > std ? "▲" : hours < std ? "▼" : "") + hours.toFixed(2) + "h"));
+      td.append(el("small", (guess ? "≈" : ot ? "" : hours > std ? "▴" : hours < std ? "▾" : "") + hours.toFixed(2) + "h"));
     }
     if (off) td.append(el("small", off.type === "Bank holiday" ? "Bank" : off.type));
     if (ot) td.append(el("small", "OT shift"));
@@ -547,12 +547,12 @@ for (const [tab, section] of [["tabPay", "pay"], ["tabSet", "set"]]) $(tab).oncl
 };
 
 </script>
-<script src="notices.js?v=25"></script>
-<script src="calendar.js?v=25"></script>
-<script src="week.js?v=25"></script>
-<script src="months.js?v=25"></script>
-<script src="report.js?v=25"></script>
-<script src="photos.js?v=25"></script>
-<script src="extras.js?v=25"></script>
+<script src="notices.js?v=26"></script>
+<script src="calendar.js?v=26"></script>
+<script src="week.js?v=26"></script>
+<script src="months.js?v=26"></script>
+<script src="report.js?v=26"></script>
+<script src="photos.js?v=26"></script>
+<script src="extras.js?v=26"></script>
 </body>
 </html>

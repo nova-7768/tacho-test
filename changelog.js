@@ -1,11 +1,15 @@
 // "What's new": shown once after an update, and from Settings.
 // Add the newest version to the TOP of CHANGES with every release.
 const CHANGES = [
+  {version: "0.21.1",
+    "Looks and feel": ["The up and down arrows are now smaller and the same size."],
+    "Fixed": ["The h after the hours is no longer cut off in the calendar.",
+      "The payslip log fits inside its box."]},
   {version: "0.21",
     "New": ["This What's new list. It appears after an update, and you can open it again in Settings.",
       "Create backup lets you tick what goes into the file.",
       "A button to delete pay and photo data. It reminds you to back up first."],
-    "Looks and feel": ["Days over 9 hours show ▲, so colour isn't the only sign.",
+    "Looks and feel": ["Days over 9 hours show ▴, so colour isn't the only sign.",
       "Overtime shift days are no longer marked as over or under.",
       "Backup and Stored data are now one Data section.",
       "Clear cache is now called Delete card data."],

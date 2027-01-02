@@ -179,7 +179,10 @@ body.reporting { padding-bottom: 16px; }
 }
 
 /* Money under */
-#log td.diff { white-space: nowrap; }
+#log { width: 100%; }
+#logCard table { width: 100%; font-size: min(0.9em, 3.5vw); }
+#log th, #log td { padding-left: 2px; padding-right: 2px; }
+#log button { padding: 4px 8px; min-width: 0; }
 #log td.short, #logTotal.short { color: #fca5a5; font-weight: 700; }
 
 /* Reading and next steps */
@@ -201,3 +204,7 @@ fieldset h3 { margin: var(--gap) 0 4px; }
 #news { text-align: left; }
 #news h3, #news b { display: block; text-align: center; }
 #news ul { padding-left: 1.2em; }
+
+/* Keep the hours inside narrow day boxes */
+.cal td small { font-size: min(0.85em, 11px, 2.8vw); white-space: nowrap; }
+.cal td { padding-left: 0; padding-right: 0; }
