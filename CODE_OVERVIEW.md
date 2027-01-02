@@ -17,6 +17,7 @@ A static web app: no server, no build step, no third-party libraries.
 | `notices.js` | Warnings that can be silenced |
 | `week.js` | Normal week, day queries, tax year pay |
 | `months.js` | Month arrows, swipe, picker, copy buttons, headline total |
+| `changelog.js` | "What's new" entries and the last version seen (`tachopay.version`). Add an entry every release |
 | `sw.js` | Opens from the saved copy, fetches new releases and shared rates in the background |
 | `defaults.json` | Shared pay rates (by start date) and rules |
 | `theme.css` | Colours, blur, corners, shadows and sizes. Edit this to restyle |
@@ -73,3 +74,4 @@ Shifts and pay are never stored. They are recalculated from activity each time, 
 | 0.19 BETA | Calendar in the top box with swipe and month picker, list view removed, tax figures expand with Copy, animations |
 | 0.19.1 BETA | Red for money under, tax breakdown opens under its own row, report uses Print instead of Save PDF |
 | 0.20 BETA | Accessibility: next step line, folded notes, six calendar rows, spoken day labels, symbols and key, plain amounts, Saved message, text size. Tap total for summary, after tax in summary |
+| 0.21 BETA | What's new pop-up, backup tickboxes, one Data section, delete pay and photo data, ▲ on days over a full shift, overtime shifts not marked |
