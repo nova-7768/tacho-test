@@ -1,6 +1,10 @@
 // "What's new": shown once after an update, and from Settings.
 // Add the newest version to the TOP of CHANGES with every release.
 const CHANGES = [
+  {version: "0.21.2",
+    "Looks and feel": ["Each calendar day shows the date, hours and symbol on their own lines, centred.",
+      "Bigger arrows again, and a new circle for a full shift."],
+    "Fixed": ["Long pop-ups like this one now fit on the screen."]},
   {version: "0.21.1",
     "Looks and feel": ["The up and down arrows are now smaller and the same size."],
     "Fixed": ["The h after the hours is no longer cut off in the calendar.",

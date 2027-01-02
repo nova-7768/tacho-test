@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tachograph Pay Estimator</title>
 <meta name="theme-color" content="#1b1036">
-<link rel="stylesheet" href="theme.css?v=26">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="theme.css?v=27">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
 <h1>Tachograph Pay Estimator</h1>
@@ -36,7 +36,7 @@
     </div>
     <div id="notices" role="status"></div>
     <div id="calMore" class="card">
-    <p><small><span class="key met">▴ Green</span> over a full shift. <span class="key met">Green</span> a full shift. <span class="key under">▾ Yellow</span> under. <span class="key projected">≈ Purple</span> a guess.<br>
+    <p><small><span class="key met"><span class="sym up"></span> Green</span> over a full shift. <span class="key met"><span class="sym whole"></span> Green</span> a full shift. <span class="key under"><span class="sym down"></span> Yellow</span> under. <span class="key projected">≈ Purple</span> a guess.<br>
     ? needs an answer. ⇄ swapped shift. + extra shift. OT overtime shift.<br>
     📷 timesheet photo. ✓ it matches. ✗ it does not. ! check it again.<br>
     Hours are after the break. A night shift shows on the day it started.<br><b>Tap a day</b> to mark it. <b>Hold</b> (or hover) to see its pay. <b>Swipe</b> to change month.</small></p>
@@ -137,7 +137,7 @@
   <label class="tick"><input type="checkbox" data-part="slips" checked> Payslip log and adjustments</label>
   <label class="tick"><input type="checkbox" data-part="photos" checked> <span id="photoPart">Timesheet photos</span></label>
   <div class="tabs"><button id="backupNo">Cancel</button><button id="backup">Download backup</button></div></dialog>
-<dialog id="newsDlg"><h2>What's new</h2><div id="news"></div><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="newsDlg"><h2>What's new</h2><div id="news"></div><form method="dialog"><button autofocus>Close</button></form></dialog>
 
 <div id="dayPop" role="tooltip" hidden></div>
 <dialog id="dayDlg"><h2 id="dayTitle"></h2><div id="dayChoices"></div><div id="dayPay"></div><div id="dayQuery"></div><div id="daySheet"></div><form method="dialog"><button>Close</button></form></dialog>
@@ -152,11 +152,11 @@
   <div class="tabs"><button id="tabPay" aria-current="true">Pay</button><button id="tabSet">Settings</button></div>
 </nav>
 
-<script src="changelog.js?v=26"></script>
-<script src="reader.js?v=26"></script>
-<script src="pay.js?v=26"></script>
-<script src="history.js?v=26"></script>
-<script src="project.js?v=26"></script>
+<script src="changelog.js?v=27"></script>
+<script src="reader.js?v=27"></script>
+<script src="pay.js?v=27"></script>
+<script src="history.js?v=27"></script>
+<script src="project.js?v=27"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
@@ -329,6 +329,7 @@ function renderWeeks(m, weeks) {
   for (const w of weeks.filter(w => inMonth(w, m))) $("calWeeks").append(weekButton(w));
 }
 
+const symbol = (shape, text) => { const s = el("span", text); s.className = shape ? "sym " + shape : "symText"; return s; };
 function renderCalendar(m, shifts) {
   const body = $("cal"), first = new Date(m + "-01T12:00Z");
   const days = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
@@ -351,10 +352,13 @@ function renderCalendar(m, shifts) {
       const std = cfg().settings.standard_hours, guess = found.some(x => x.projected);
       // Overtime shifts are extra to the normal week, so they aren't marked over or under.
       td.className = guess ? "projected" : ot ? "marked" : hours >= std ? "met" : "under";
-      td.append(el("small", (guess ? "≈" : ot ? "" : hours > std ? "▴" : hours < std ? "▾" : "") + hours.toFixed(2) + "h"));
+      td.append(el("small", hours.toFixed(2) + "h"));
+      // The symbol has its own line. It is drawn, not typed, so it is the same size on every phone.
+      if (guess) td.append(symbol("", "≈"));
+      else if (!ot) td.append(symbol(hours > std ? "up" : hours < std ? "down" : "whole"));
     }
     if (off) td.append(el("small", off.type === "Bank holiday" ? "Bank" : off.type));
-    if (ot) td.append(el("small", "OT shift"));
+    if (ot) td.append(symbol("", "OT"));
     if ((off || ot) && !found.length) td.classList.add("marked");
     const mark = sheetMark(date);
     if (mark) td.append(el("small", mark));
@@ -547,12 +551,12 @@ for (const [tab, section] of [["tabPay", "pay"], ["tabSet", "set"]]) $(tab).oncl
 };
 
 </script>
-<script src="notices.js?v=26"></script>
-<script src="calendar.js?v=26"></script>
-<script src="week.js?v=26"></script>
-<script src="months.js?v=26"></script>
-<script src="report.js?v=26"></script>
-<script src="photos.js?v=26"></script>
-<script src="extras.js?v=26"></script>
+<script src="notices.js?v=27"></script>
+<script src="calendar.js?v=27"></script>
+<script src="week.js?v=27"></script>
+<script src="months.js?v=27"></script>
+<script src="report.js?v=27"></script>
+<script src="photos.js?v=27"></script>
+<script src="extras.js?v=27"></script>
 </body>
 </html>

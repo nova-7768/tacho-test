@@ -208,3 +208,18 @@ fieldset h3 { margin: var(--gap) 0 4px; }
 /* Keep the hours inside narrow day boxes */
 .cal td small { font-size: min(0.85em, 11px, 2.8vw); white-space: nowrap; }
 .cal td { padding-left: 0; padding-right: 0; }
+
+/* Calendar day: date, hours, symbol, centred both ways */
+.cal td { height: 64px; vertical-align: middle; text-align: center; }
+.sym { display: inline-block; width: 15px; height: 13px; background: currentColor; vertical-align: middle; }
+.cal td .sym { display: block; margin: 2px auto 0; }
+.sym.up { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.sym.down { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.sym.whole { width: 13px; border-radius: 50%; }
+.symText { display: block; font-weight: 700; line-height: 1.2; }
+
+/* Pop-ups leave a gap above and below, and scroll if they are long */
+dialog { max-height: 80vh; max-height: 80dvh; overflow-y: auto; }
+#newsDlg[open] { display: flex; flex-direction: column; overflow: hidden; }
+#newsDlg > h2, #newsDlg > form { flex: none; }
+#news { overflow-y: auto; min-height: 0; }
